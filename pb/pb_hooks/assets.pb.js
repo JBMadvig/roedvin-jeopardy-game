@@ -5,6 +5,7 @@ onFileDownloadRequest((e) => {
   if (e.request.header.get("X-Quiz-Board") === board.id) return e.next();
   const token = e.requestInfo().query.token;
   const user = token ? e.app.findAuthRecordByToken(token, "file") : e.auth;
-  if (user && (user.id === board.getString("owner") || board.getBool("shared"))) return e.next();
+  if (user && (user.id === board.getString("owner") || board.getBool("shared")))
+    return e.next();
   throw new ForbiddenError();
 }, "assets");

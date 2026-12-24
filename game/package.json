@@ -1,1 +1,12 @@
-{"name":"roedvin-game","private":true,"type":"module","scripts":{"test":"node --test","start":"node server.js"},"dependencies":{"ws":"^8.23.4"}}
+{
+  "name": "roedvin-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  }
+}
