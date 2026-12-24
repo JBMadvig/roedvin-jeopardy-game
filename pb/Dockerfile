@@ -13,8 +13,8 @@ RUN apk add --no-cache ca-certificates unzip wget \
  && adduser -D -H -u 10001 pocketbase \
  && mkdir -p /pb/pb_data \
  && chown 10001:10001 /pb/pb_data
-COPY pb/pb_migrations /pb/pb_migrations
-COPY pb/pb_hooks /pb/pb_hooks
+COPY pb_migrations /pb/pb_migrations
+COPY pb_hooks /pb/pb_hooks
 USER 10001:10001
 EXPOSE 8090
-CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--migrationsDir=/pb/pb_migrations", "--hooksDir=/pb/pb_hooks", "--hooksWatch=false", "--automigrate=false", "--origins=https://localhost:8443"]
+CMD ["/pb/pocketbase", "serve", "--http=0.0.0.0:8090", "--dir=/pb/pb_data", "--publicDir=/pb/pb_public", "--migrationsDir=/pb/pb_migrations", "--hooksDir=/pb/pb_hooks", "--hooksWatch=false", "--automigrate=false", "--origins=http://localhost:8787"]
