@@ -10,17 +10,19 @@
 
 ## Connect the TV
 
-For physical devices on a trusted private network, enable **Share over Wi-Fi / Del via wi-fi** in the Mac host toolbar or [setup](setup.md). Wait for the checkmark before copying links. Host and TV invitations update automatically. Switching sharing off disconnects all guest devices, including the TV. Do this after the game.
-
-1. Choose **Live board / Storskærm** to open a new tab or **Copy TV link / Kopiér TV-link** to open it on another device. Preserve the entire link including the fragment after `#`. The game code alone cannot open the TV.
-2. Check that the TV title and game state match the host. The TV has **Fullscreen / Fuld skærm** and no scoring controls. Interact with the TV before audio playback. If prompted, use **Enable sound / Slå lyd til** or **Enable playback / Aktivér afspilning**.
-3. For a failed TV connection, reopen the exact link from this session. During **Reconnecting… / Genopretter forbindelse…** wait for state to return before issuing more commands.
+1. For a Smart TV on trusted private Wi-Fi enable **Share over Wi-Fi / Del via wi-fi** on the host or in [setup](setup.md). Wait for the checkmark. Public hosts use the site domain. For a second screen connected to the host computer, skip sharing.
+2. Select **Connect TV / Tilslut TV** on the host. If screens are already open, select **TV connected / TV tilsluttet**.
+   - **Smart TV** — Open the displayed address ending in `/tv` in the TV browser. In **4-digit TV code / 4-cifret TV-kode** on the host, enter all four digits shown on the TV, including any leading zero. Select **Connect / Tilslut**. The code changes every two minutes. For an invalid or expired code, check the current digits. After six attempts within a minute, wait a minute.
+   - **HDMI / AirPlay** — Select **Open live board / Åbn storskærm**. Move the new tab to the second screen. Keep the host tab private.
+3. Verify the green **TV connected / TV tilsluttet** button and matching game title on the TV. Select **Fullscreen / Fuld skærm** there. Interact with the TV before audio playback. If prompted, use **Enable sound / Slå lyd til** or **Enable playback / Aktivér afspilning**.
+4. During **Reconnecting… / Genopretter forbindelse…** wait for the state to return. Refreshing the same TV tab keeps the pairing. After an address change, open the current address and pair again. **New TV code / Ny TV-kode** on the TV leaves that game and prepares that tab for another.
+5. On the host, choose **TV connected / TV tilsluttet → Disconnect / Afbryd** (or **Disconnect all / Afbryd alle** for multiple displays). Verify **Connect TV / Tilslut TV** returns and connected TVs show new codes. Previous display links stop working. This leaves players connected. Turn off Wi-Fi sharing after play.
 
 ## Invite and start
 
 1. On the host, select **Invite / Inviter**. Verify that both screens show **Scan to join / Scan for at deltage**, a QR code and the same game code.
 2. For physical phones, verify the displayed address is reachable from their network. A localhost link points back to the phone. See [Wi-Fi setup](../../README.md#play-over-wi-fi) if needed.
-3. Set **Limit / Maks.** to 1–100, at least the current player count. Click **Apply / Anvend** and check the displayed count and limit. Use **Copy link / Kopiér link** for [players](player.md). The TV link serves a different role.
+3. Set **Limit / Maks.** to 1–100, at least the current player count. Click **Apply / Anvend** and check the displayed count and limit. Use **Copy link / Kopiér link** for [players](player.md). The four-digit TV code cannot join a player.
 4. Check the names in the footer. **Online** indicates at least one open player socket. **Offline** retains the name and score until the player reconnects or is removed. A sleeping phone can take time to appear offline. For a requested removal, choose **Remove player / Fjern spiller** in the matching player's row, check the name in the confirmation and verify the row disappears. This removes their score.
 5. Choose **Start game / Start spil** when ready. Invitations close and available tiles become selectable on the host. Continue to [run a round](round.md).
 

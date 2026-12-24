@@ -30,7 +30,7 @@ In default loopback mode, authenticated setup and host sockets with a matching H
 
 On that same authorized socket, send `{"type":"wifi","enabled":true}` or `false`. This changes **all** rooms on the Mac. Guests, duplicate requests, non-boolean values and commands while busy or unavailable are ignored. Setup hosts, room hosts and displays receive separate `{"network":true}` updates with optional `origin` and (for local hosts) `wifi`. Preserve the existing report, check key and game state. Rebuild links using the new origin or the current site if omitted. Off states can include `wifi.reason` of `noWifi`, `portBusy`, `failed`, `expired` or `changed`. A helper timeout or disconnect returns to unavailable.
 
-The guest site on port 8789 serves the check, join and TV screens, static assets and authorized game media. Its socket accepts only probe, player and display roles. Creator HTTP routes return 404. See [Wi-Fi setup](../../README.md#play-over-wi-fi) for limits and shutdown conditions. Legacy and public modes omit the switch.
+The guest site on port 8789 serves the check, join and TV screens, static assets and authorized game media. Its socket accepts only probe, player, tv and display roles. Creator HTTP routes return 404. See [Wi-Fi setup](../../README.md#play-over-wi-fi) for limits and shutdown conditions. Legacy and public modes omit the switch.
 
 ## Connect each role
 
@@ -39,7 +39,8 @@ Open a separate socket per participant at `/game/socket` using `ws` for HTTP or 
 | Role | First message |
 | --- | --- |
 | Host | `{"role":"host","code":"123456","token":"<userToken>"}` |
-| TV | `{"role":"display","code":"123456","token":"<displaySecret>"}` |
+| Waiting TV | `{"role":"tv"}` (wait for a PIN) |
+| Reconnecting TV or separate tab | `{"role":"display","code":"123456","token":"<displaySecret>"}` |
 | New player | `{"role":"player","code":"123456","name":"Alex","avatar":0}` |
 | Returning player | `{"role":"player","code":"123456","token":"<playerKey>"}` |
 
@@ -47,13 +48,20 @@ The host receives `state.display`. It is the secret in the fragment of `/live/<c
 
 New players need open invitations, a free slot, a unique trimmed name of 1–24 characters (case-insensitive comparison) and an integer avatar index from 0 to 7. A successful player connection first receives `{id, key}`. Keep the key private per game and player. Reconnect with the key even when invitations have closed.
 
+## Pair a TV
+
+1. Open `/tv` on the advertised origin. An unauthenticated `tv` socket receives `{"tvPin":"0428","expiresIn":120000}` with an illustrative four-digit string. Each code belongs to a single waiting connection and changes after two minutes. Closing the socket invalidates the code. The server allows 200 waiting screens and returns `full` at capacity.
+2. An authenticated room host sends `{"type":"pairTV","pin":"0428"}` on the host socket. The host receives `tvResult` of `paired`, `invalid` (missing, expired or consumed) or `limited` (six attempts per account per minute). Pairing works in rehearsal and live rooms independently of player invitations.
+3. Success consumes the PIN. The waiting socket receives `{"paired":{"code":"123456","token":"<displaySecret>"}}`, becomes a display and receives normal display state. Keep the credential private. The browser stores it in session storage for the current tab and reconnects as `display`. The four digits never grant access to a room by themselves.
+4. The host can send `{"type":"disconnectTV"}`. The server rotates the room's display secret, invalidates previous display links and sends `{"tvDisconnected":true}` before closing display sockets. The TV returns to pairing. Players and scores are unaffected.
+
 ## Read state before acting
 
 Broadcasts contain `state` and may include `event` (the accepted command type) and `origin`. Treat each state as a replacement. A connection can trigger a broadcast with no event.
 
 - All game roles see `paused`, `rehearsal`, optional `remainingMs` for the current response, `phase`, `players`, `invite`, `limit`, `index`, `winner`, `open`, `blocked` and `epoch`. During a card they also see `category` and `points`. A player entry contains `id`, `name`, `avatar` and `score`. The current responder's ID is `winner`.
 - The host and TV also see optional `pick` (highlighted zero-based column), `columns`, `grid` entries with `value`, `available` and `used`, and the current `face` when applicable. Playback uses `play.position` in seconds and `play.at` and `now` in server milliseconds.
-- Only the host receives `board`, `seconds` (answer timer), player `online` flags, question-specific `notes`, `display`, the [private media preview secret](media.md#playback-access) `preview` on new sessions, `canUndo` and the private `answer` during a question. The TV receives the answer as `face` after reveal. Phones receive neither face.
+- Only the host receives `screens` (connected displays), `board`, `seconds` (answer timer), player `online` flags, question-specific `notes`, `display`, the [private media preview secret](media.md#playback-access) `preview` on new sessions, `canUndo` and the private `answer` during a question. The TV receives the answer as `face` after reveal. Phones receive neither face.
 
 ## Send commands
 

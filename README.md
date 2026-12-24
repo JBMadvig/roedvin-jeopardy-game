@@ -26,6 +26,12 @@ The installer registers `dk.roedvin.quiz.wifi` under `~/Library/LaunchAgents` an
 
 **Legacy mode** — `./scripts/wifi.sh` (or `QUIZ_IP=192.168.1.25 ./scripts/wifi.sh`) publishes the entire app including registration to the selected address on port 8787 and disables the switch. Use `docker compose up -d` to restore the default local bindings. Public HTTPS deployment also disables local controls.
 
+## Connect a TV
+
+In a live room or rehearsal choose **Connect TV**. For a Smart TV on the same trusted Wi-Fi, enable sharing first. Open the short address shown in the dialog in the TV browser (for example `http://192.168.1.25:8789/tv` or `https://quiz.example.org/tv` on a public server). Enter the four digits shown on the TV on the host screen and select **Connect**. The code changes every two minutes. The TV can stay on `/tv` and reconnect in the same tab. Players still use the separate six-digit invitation.
+
+For HDMI or AirPlay choose **Open live board** and move that tab to the other screen. Choose **TV connected → Disconnect** to revoke access for the room's displays. See [TV pairing and troubleshooting](docs/click-paths/host.md#connect-the-tv).
+
 ## Game night
 
 Use **Present** before the event to check missing answers, files and internet dependencies. In Wi-Fi mode, scan the setup QR to verify a connection without joining. An owner or permitted creator can download a ZIP backup. Run the [physical playtest](docs/click-paths/setup.md#physical-playtest-for-another-day) with the actual phones and TV.

@@ -7,6 +7,7 @@ Use the same origin as the app, normally `http://localhost:8787`. [Caddy](../../
 | Create, edit or share a board | [Boards and card schema](boards.md) · [Example JSON](examples/board.json) | [Boards](../click-paths/boards.md) · [Editor](../click-paths/editor.md) |
 | Generate, import, export, copy or rate | [Portable board format and template API](import-export.md) · [JSON](examples/import.json) · [CSV](examples/import.csv) | [Files and templates](../click-paths/transfer.md) |
 | Upload files, attach clips or use URLs | [Media](media.md) | [Card preview](../click-paths/editor.md) |
+| Pair, reconnect or disconnect a TV | [TV pairing](games.md#pair-a-tv) | [Host and TV](../click-paths/host.md#connect-the-tv) |
 | Check readiness, test a connection or rehearse | [Setup and practice API](games.md#setup-and-device-checks) | [Game night setup](../click-paths/setup.md) |
 | Create or resume a game, join, buzz and score | [Games and WebSockets](games.md) | [Host](../click-paths/host.md) · [Player](../click-paths/player.md) · [Round](../click-paths/round.md) |
 
