@@ -466,6 +466,7 @@ app-media audio {
   opacity: 0.22;
 }
 .cdk-drag-preview {
+  transition: none;
   transform: rotate(-3deg);
   border: var(--line);
 }

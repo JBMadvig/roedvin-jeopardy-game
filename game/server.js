@@ -217,3 +217,10 @@ setInterval(() => {
   }
 }, 15000).unref();
 server.listen(3000);
+
+// Docker sends SIGTERM on restart. Each accepted command is already committed.
+process.on("SIGTERM", () => {
+  for (const client of sockets.clients) client.terminate();
+  server.close(() => db.close());
+  server.closeAllConnections();
+});
