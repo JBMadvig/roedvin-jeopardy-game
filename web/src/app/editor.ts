@@ -1,9 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { CdkDrag, CdkDragHandle, CdkDropList, moveItemInArray } from '@angular/cdk/drag-drop';
 import { form, FormField } from '@angular/forms/signals';
-import { blank, Board, card, category, Content, Side, side, validSide } from './board';
-import { pb, present, t, user } from './common';
+import { blank, Board, card, category, Content, mediaLink, Side, side, validSide } from './board';
+import { pb, t, user } from './common';
+import { Transfer } from './transfer';
 import { Face } from './face';
 
 interface Asset {
@@ -12,15 +13,19 @@ interface Asset {
 }
 
 @Component({
-  imports: [FormField, Face, CdkDrag, CdkDragHandle, CdkDropList],
+  imports: [Transfer, FormField, Face, CdkDrag, CdkDragHandle, CdkDropList],
   templateUrl: './editor.html',
   host: { '(window:beforeunload)': 'beforeLeave($event)' },
 })
 export class Editor {
   t = t;
   Math = Math;
-  id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
-  data = signal({ title: '', shared: false, content: blank() });
+  route = inject(ActivatedRoute).snapshot;
+  id = this.route.paramMap.get('id')!;
+  dialog = viewChild<ElementRef<HTMLDialogElement>>('dialog');
+  notes = signal('');
+  noteField = form(this.notes);
+  data = signal({ title: '', shared: false, reusable: false, content: blank() });
   fields = form(this.data);
   content = computed(() => this.data().content);
   saved = signal('');
@@ -36,9 +41,21 @@ export class Editor {
   uploadError = signal('');
   busy = signal(false);
   uploading = signal(false);
-  preview = signal(false);
+  cardMode = signal<'closed' | 'edit' | 'preview'>('closed');
   constructor() {
     this.load();
+    const card = this.route.queryParamMap.get('card');
+    if (card !== null) {
+      let opened = false;
+      effect(() => {
+        const dialog = this.dialog();
+        if (!opened && dialog && this.saved() && this.content().cards[Number(card)]) {
+          opened = true;
+          this.open(Number(card), dialog.nativeElement);
+          if (this.route.queryParamMap.get('side') === 'answer') this.tab.set('answer');
+        }
+      });
+    }
   }
   beforeLeave(event: Event) {
     if (this.dirty()) event.preventDefault();
@@ -48,22 +65,38 @@ export class Editor {
   }
   async load() {
     try {
-      const { title, owner, shared, content } = await pb
-        .collection('boards')
-        .getOne<Board>(this.id);
+      const {
+        title,
+        owner,
+        shared,
+        reusable = false,
+        content,
+      } = await pb.collection('boards').getOne<Board>(this.id);
       if (owner !== user()) throw new Error();
-      this.data.set({ title, shared, content });
+      this.data.set({ title, shared, reusable, content });
       this.saved.set(JSON.stringify(this.data()));
+      await this.refreshAssets();
+    } catch {
+      this.error.set(t('Unable to open the editor.', 'Kunne ikke åbne redigering.'));
+    }
+  }
+  async refreshAssets() {
+    try {
       this.assets.set(
         await pb
           .collection('assets')
           .getFullList<Asset>({ filter: pb.filter('board={:id}', { id: this.id }) }),
       );
     } catch {
-      this.error.set(t('Unable to open the editor.', 'Kunne ikke åbne redigering.'));
+      this.error.set(t('Could not load media.', 'Kunne ikke hente medier.'));
     }
   }
+  accept(content: Content) {
+    this.data.update((b) => ({ ...b, content }));
+    this.refreshAssets();
+  }
   async save(play = false) {
+    if (!this.data().shared) this.fields.reusable().value.set(false);
     const payload = this.data();
     const values = [...payload.content.rows, ...payload.content.cards.map((c) => c.points || 1)];
     if (
@@ -84,7 +117,7 @@ export class Editor {
     try {
       await pb.collection('boards').update(this.id, payload);
       this.saved.set(JSON.stringify(payload));
-      if (play) await present(this.id);
+      if (play) location.assign('/setup/' + this.id);
     } catch (e) {
       this.error.set(play ? (e as Error).message : t('Save failed.', 'Kunne ikke gemme.'));
     } finally {
@@ -134,23 +167,29 @@ export class Editor {
     this.index.set(i);
     this.tab.set('question');
     this.draft.set(structuredClone(this.content().cards[i]));
+    this.notes.set(this.draft().notes ?? '');
     this.uploadError.set('');
-    this.preview.set(false);
+    this.cardMode.set('edit');
     dialog.showModal();
   }
   apply(dialog: HTMLDialogElement) {
-    this.change((b) => (b.cards[this.index()] = this.draft()));
+    const updated = structuredClone(this.draft());
+    if (this.notes().trim()) updated.notes = this.notes();
+    else delete updated.notes;
+    for (const s of [updated.question, updated.answer])
+      if (s.url) s.url = mediaLink(s.kind, s.url)!;
+    this.change((b) => (b.cards[this.index()] = updated));
     this.close(dialog);
   }
   close(dialog: HTMLDialogElement) {
-    this.preview.set(false);
+    this.cardMode.set('closed');
     dialog.close();
   }
   patch(update: Partial<Side>) {
     this.draft.update((c) => ({ ...c, [this.tab()]: { ...this.face(), ...update } }));
   }
   kind(kind: string) {
-    this.patch({ ...side(), kind, text: this.face().text });
+    this.patch({ ...side(), missing: undefined, kind, text: this.face().text });
   }
   choose(a: Asset) {
     const kind = /\.(jpe?g|png|gif|webp)$/i.test(a.file)
@@ -158,7 +197,9 @@ export class Editor {
       : /\.(mp4|mov|webm)$/i.test(a.file)
         ? 'video'
         : 'audio';
+    const { missing, start, end } = this.face();
     this.kind(kind);
+    if (missing && kind !== 'image') this.patch({ start, end });
     this.patch({ asset: a.id + '/' + a.file });
   }
   async upload(input: HTMLInputElement) {

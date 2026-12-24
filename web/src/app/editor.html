@@ -3,6 +3,19 @@
     <p role="alert">{{ error() }}</p>
   }
   @if (saved()) {
+    <app-transfer
+      #transfer
+      [boardId]="id"
+      [content]="content()"
+      (applied)="accept($event)"
+      (selected)="
+        draft.set($event);
+        notes.set($event.notes ?? '');
+        tab.set('question');
+        cardMode.set('edit');
+        refreshAssets()
+      "
+    />
     @let b = content();
     @let f = fields.content;
     <div class="row">
@@ -26,6 +39,20 @@
           <button class="btn" [disabled]="len >= 12" (click)="resize(isColumn, 1)">＋</button>
         </div>
       }
+      <button
+        class="btn blue"
+        [disabled]="b.columns.length >= 12"
+        (click)="transfer.open('file', 'append')"
+      >
+        {{ t('Import categories', 'Importér kategorier') }}
+      </button>
+      <button
+        class="btn purple"
+        [disabled]="b.columns.length >= 12"
+        (click)="transfer.open('ai', 'category')"
+      >
+        ✦ {{ t('AI category', 'AI-kategori') }}
+      </button>
       <small>{{
         t(
           'Drag to rearrange. Click a card to edit.',
@@ -76,6 +103,9 @@
               (click)="open(i, dialog)"
             >
               <b class="display">{{ c.points || b.rows[Math.floor(i / b.columns.length)] }}</b>
+              @if (c.question.missing || c.answer.missing) {
+                <small>⚠ {{ t('Missing media', 'Mangler medie') }}</small>
+              }
               <small>{{
                 c.question.text || (c.question.kind ? '▣' : t('＋ Add', '＋ Tilføj'))
               }}</small>
@@ -92,6 +122,21 @@
             t('Public to other accounts', 'Offentligt for andre brugere')
           }}</label
         >
+        @if (data().shared) {
+          <label class="row"
+            ><input type="checkbox" [formField]="fields.reusable" />{{
+              t('Allow copies and exports', 'Tillad kopiering og eksport')
+            }}</label
+          >
+          @if (data().reusable) {
+            <small>{{
+              t(
+                'Other accounts can access all media uploaded to this board.',
+                'Andre brugere får adgang til alle medier uploadet til dette spil.'
+              )
+            }}</small>
+          }
+        }
         <label class="row"
           ><input type="checkbox" [formField]="f.rules.penalty" />{{
             t('Deduct points for wrong answers', 'Træk point fra ved forkerte svar')
@@ -126,7 +171,7 @@
         <button class="btn lime" (click)="settings.close()">{{ t('Done', 'Færdig') }}</button>
       </section>
     </dialog>
-    <dialog #dialog class="box card-dialog" (cancel)="preview.set(false)">
+    <dialog #dialog class="box card-dialog" (cancel)="close(dialog)">
       <div class="stack">
         <div class="row justify-between">
           <h3>{{ b.columns[index() % b.columns.length] }}</h3>
@@ -149,15 +194,33 @@
           >
             {{ t('Answer', 'Svar') }}
           </button>
-          <button class="plain ml-auto" (click)="preview.set(!preview())">
-            {{ preview() ? t('Edit', 'Rediger') : t('Preview', 'Vis') }}
+          <button
+            class="btn purple"
+            [disabled]="uploading()"
+            (click)="transfer.open('ai', 'card', b.columns[index() % b.columns.length])"
+          >
+            ✦ {{ t('AI question', 'AI-spørgsmål') }}
+          </button>
+          <button
+            class="plain ml-auto"
+            (click)="cardMode.set(cardMode() === 'preview' ? 'edit' : 'preview')"
+          >
+            {{ cardMode() === 'preview' ? t('Edit', 'Rediger') : t('Preview', 'Vis') }}
           </button>
         </div>
-        @if (preview()) {
+        @if (cardMode() === 'preview') {
           <app-face [side]="face()" [font]="b.font" [size]="b.size" />
         } @else {
           @for (key of [tab()]; track key) {
             @let s = edit[key];
+            @if (face().missing) {
+              <div class="row yellow p-2 rounded-lg">
+                <b class="break-all"
+                  >{{ t('Missing media', 'Mangler medie') }} · {{ face().missing }}</b
+                >
+                <button class="plain" (click)="kind('')">{{ t('Remove', 'Fjern') }}</button>
+              </div>
+            }
             <label
               >{{ t('Text', 'Tekst') }}<textarea rows="3" [formField]="s.text"></textarea>
             </label>
@@ -212,6 +275,22 @@
                 /></label>
               </div>
             }
+            <label
+              >{{ t('Host notes', 'Værtsnoter')
+              }}<textarea
+                rows="2"
+                [formField]="noteField"
+                [placeholder]="
+                  t('Hints, alternative answers, facts…', 'Hints, alternative svar, fakta…')
+                "
+              ></textarea>
+            </label>
+            <small>{{
+              t(
+                'Visible to hosts and included in copies and exports.',
+                'Synlige for værter og inkluderet i kopier og eksport.'
+              )
+            }}</small>
             <label
               >{{ t('Points (0 = row default)', 'Point (0 = rækkens point)')
               }}<input type="number" [formField]="edit.points"
