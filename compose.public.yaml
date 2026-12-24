@@ -1,0 +1,7 @@
+services:
+  web:
+    environment:
+      QUIZ_SITE: ${QUIZ_DOMAIN:?Set QUIZ_DOMAIN to your public hostname}
+    ports: !override
+      - "80:80"
+      - "443:443"

@@ -1,0 +1,24 @@
+services:
+  pb:
+    build: ./pb
+    restart: unless-stopped
+    volumes:
+      - pb_data:/pb/pb_data
+  game:
+    build: ./game
+    restart: unless-stopped
+    volumes:
+      - games:/data
+    depends_on: [pb]
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on: [pb, game]
+    ports:
+      - "${QUIZ_BIND:-127.0.0.1}:8787:8787"
+    volumes:
+      - caddy_data:/data
+volumes:
+  games:
+  pb_data:
+  caddy_data:
