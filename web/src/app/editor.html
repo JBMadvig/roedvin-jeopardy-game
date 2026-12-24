@@ -156,63 +156,67 @@
         @if (preview()) {
           <app-face [side]="face()" [font]="b.font" [size]="b.size" />
         } @else {
-          @let s = edit[tab()];
-          <label>{{ t('Text', 'Tekst') }}<textarea rows="3" [formField]="s.text"></textarea></label>
-          <div class="row">
-            <input
-              hidden
-              #file
-              type="file"
-              accept="image/*,video/*,audio/*"
-              (change)="upload(file)"
-            />
-            <button class="btn blue" (click)="file.click()" [disabled]="uploading()">
-              {{ uploading() ? '…' : t('Upload media', 'Upload medie') }}
-            </button>
-            <select
-              class="flex-1"
-              [attr.aria-label]="t('Media source', 'Mediekilde')"
-              [value]="face().asset ? 'asset' : face().kind"
-              (change)="kind($any($event.target).value)"
-            >
-              <option value="">{{ t('No media', 'Intet medie') }}</option>
-              <option value="asset" disabled>{{ t('Uploaded', 'Uploadet') }}</option>
-              <option value="image">{{ t('Image URL', 'Billed-URL') }}</option>
-              <option value="video">Video URL</option>
-              <option value="audio">{{ t('Audio URL', 'Lyd-URL') }}</option>
-              <option value="youtube">YouTube</option>
-            </select>
-          </div>
-          @if (assets().length) {
+          @for (key of [tab()]; track key) {
+            @let s = edit[key];
             <label
-              >{{ t('Board media', 'Spillets medier') }}
-              <select
-                [value]="face().asset"
-                (change)="choose(assets()[$any($event.target).selectedIndex - 1])"
-              >
-                <option value="" disabled>{{ t('Choose a file', 'Vælg en fil') }}</option>
-                @for (a of assets(); track a.id) {
-                  <option [value]="a.id + '/' + a.file">{{ a.file }}</option>
-                }
-              </select>
+              >{{ t('Text', 'Tekst') }}<textarea rows="3" [formField]="s.text"></textarea>
             </label>
-          }
-          @if (face().kind && !face().asset) {
-            <input [formField]="s.url" aria-label="URL" placeholder="https://…" />
-          }
-          @if (face().kind && face().kind !== 'image') {
-            <div class="grid grid-cols-2 gap-3">
-              <label>Start (s)<input type="number" [formField]="s.start" /></label>
-              <label
-                >{{ t('End (0 = full)', 'Slut (0 = hele)')
-                }}<input type="number" [formField]="s.end"
-              /></label>
+            <div class="row">
+              <input
+                hidden
+                #file
+                type="file"
+                accept="image/*,video/*,audio/*"
+                (change)="upload(file)"
+              />
+              <button class="btn blue" (click)="file.click()" [disabled]="uploading()">
+                {{ uploading() ? '…' : t('Upload media', 'Upload medie') }}
+              </button>
+              <select
+                class="flex-1"
+                [attr.aria-label]="t('Media source', 'Mediekilde')"
+                [value]="face().asset ? 'asset' : face().kind"
+                (change)="kind($any($event.target).value)"
+              >
+                <option value="">{{ t('No media', 'Intet medie') }}</option>
+                <option value="asset" disabled>{{ t('Uploaded', 'Uploadet') }}</option>
+                <option value="image">{{ t('Image URL', 'Billed-URL') }}</option>
+                <option value="video">Video URL</option>
+                <option value="audio">{{ t('Audio URL', 'Lyd-URL') }}</option>
+                <option value="youtube">YouTube</option>
+              </select>
             </div>
+            @if (assets().length) {
+              <label
+                >{{ t('Board media', 'Spillets medier') }}
+                <select
+                  [value]="face().asset"
+                  (change)="choose(assets()[$any($event.target).selectedIndex - 1])"
+                >
+                  <option value="" disabled>{{ t('Choose a file', 'Vælg en fil') }}</option>
+                  @for (a of assets(); track a.id) {
+                    <option [value]="a.id + '/' + a.file">{{ a.file }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if (face().kind && !face().asset) {
+              <input [formField]="s.url" aria-label="URL" placeholder="https://…" />
+            }
+            @if (face().kind && face().kind !== 'image') {
+              <div class="grid grid-cols-2 gap-3">
+                <label>Start (s)<input type="number" [formField]="s.start" /></label>
+                <label
+                  >{{ t('End (0 = full)', 'Slut (0 = hele)')
+                  }}<input type="number" [formField]="s.end"
+                /></label>
+              </div>
+            }
+            <label
+              >{{ t('Points (0 = row default)', 'Point (0 = rækkens point)')
+              }}<input type="number" [formField]="edit.points"
+            /></label>
           }
-          <label
-            >{{ t('Points (0 = row default)', 'Point (0 = rækkens point)')
-            }}<input type="number" [formField]="edit.points"
-          /></label>
         }
         @if (!valid()) {
           <p role="alert">
