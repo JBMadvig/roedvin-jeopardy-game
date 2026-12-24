@@ -6,7 +6,7 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "e2e": "node e2e/party.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
