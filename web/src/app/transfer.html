@@ -1,0 +1,257 @@
+<dialog #dialog class="box" (cancel)="busy() && $event.preventDefault()" (close)="go('closed')">
+  @if (step() !== 'closed') {
+    <fieldset
+      class="stack"
+      [disabled]="busy()"
+      (dragover)="$event.preventDefault()"
+      (drop)="$event.preventDefault(); pick($event.dataTransfer?.files ?? null)"
+    >
+      <div class="row justify-between">
+        <h2>
+          {{
+            step() === 'ai'
+              ? t('Generate with AI', 'Generér med AI')
+              : step() === 'preview'
+                ? t('Review import', 'Gennemse import')
+                : t('Import', 'Importér')
+          }}
+        </h2>
+        <button class="btn" [attr.aria-label]="t('Close', 'Luk')" (click)="dialog.close()">
+          ×
+        </button>
+      </div>
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+      @if (busy()) {
+        <b role="status">{{ t('Working…', 'Arbejder…') }}</b>
+      }
+      @if (step() === 'ai') {
+        <p>
+          {{
+            t(
+              'Copy this prompt into your preferred AI, then paste its JSON here. Nothing is sent automatically.',
+              'Kopiér prompten til din foretrukne AI, og indsæt dens JSON her. Intet sendes automatisk.'
+            )
+          }}
+        </p>
+        <label
+          >{{ t('Topic', 'Emne')
+          }}<input [formField]="f.topic" [placeholder]="t('Guitar riffs', 'Guitarriffs')"
+        /></label>
+        <div class="grid grid-cols-2 gap-3">
+          <label
+            >{{ t('Language', 'Sprog')
+            }}<select [formField]="f.language">
+              <option value="English">English</option>
+              <option value="Danish">Dansk</option>
+            </select></label
+          >
+          <label
+            >{{ t('Difficulty', 'Sværhedsgrad')
+            }}<select [formField]="f.difficulty">
+              <option value="Mixed">{{ t('Mixed', 'Blandet') }}</option>
+              <option value="Easy">{{ t('Easy', 'Let') }}</option>
+              <option value="Medium">{{ t('Medium', 'Mellem') }}</option>
+              <option value="Hard">{{ t('Hard', 'Svær') }}</option>
+            </select></label
+          >
+          @if (scope() === 'new') {
+            <label
+              >{{ t('Categories', 'Kategorier')
+              }}<select [formField]="f.columns">
+                @for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select></label
+            >
+          }
+          @if (scope() !== 'card') {
+            <label
+              >{{ t('Questions per category', 'Spørgsmål pr. kategori')
+              }}<select [formField]="f.rows">
+                @for (n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select></label
+            >
+          }
+        </div>
+        <label
+          >{{ t('Extra instructions or filenames', 'Ekstra instruktioner eller filnavne')
+          }}<textarea rows="2" [formField]="f.notes"></textarea>
+        </label>
+
+        <div class="row">
+          <button class="btn yellow" [disabled]="!model().topic.trim()" (click)="copy(area)">
+            {{
+              copied() === prompt() ? t('Copied!', 'Kopieret!') : t('Copy prompt', 'Kopiér prompt')
+            }}
+          </button>
+          <button class="btn lime" (click)="go('file')">
+            {{ t('Paste result', 'Indsæt resultat') }} →
+          </button>
+        </div>
+        <label
+          >Prompt<textarea
+            #area
+            rows="4"
+            class="font-mono text-sm"
+            readonly
+            [value]="prompt()"
+          ></textarea>
+        </label>
+      } @else {
+        <input #input hidden type="file" multiple (change)="pick(input.files); input.value = ''" />
+        @if (step() === 'file') {
+          <button class="drop stack items-center" (click)="input.click()">
+            <b>↑ {{ t('Choose or drop files', 'Vælg eller slip filer') }}</b>
+            <small>JSON · CSV · ZIP {{ t('and optional media', 'og valgfrie medier') }}</small>
+          </button>
+          <div class="row text-sm">
+            <b>{{ t('Download', 'Hent') }}</b>
+            @for (format of ['JSON', 'CSV', 'JSON Schema']; track format) {
+              <button class="plain" (click)="template(format)">{{ format }}</button>
+            }
+          </div>
+          <label
+            >{{ csvTitle() ? 'CSV' : t('Or paste JSON', 'Eller indsæt JSON')
+            }}<textarea
+              rows="6"
+              [formField]="f.paste"
+              spellcheck="false"
+              class="font-mono text-sm"
+            ></textarea>
+          </label>
+          @if (files().size || csvTitle() !== undefined) {
+            <div class="row">
+              <small>{{ files().size }} {{ t('media files selected', 'mediefiler valgt') }}</small
+              ><button class="plain" (click)="go('file'); f.paste().value.set('')">
+                {{ t('Clear files', 'Ryd filer') }}
+              </button>
+            </div>
+          }
+          <div class="row">
+            <button class="plain" (click)="go('ai')">
+              {{ t('Generate with AI', 'Generér med AI') }}
+            </button>
+            <button class="btn lime ml-auto" [disabled]="!model().paste.trim()" (click)="review()">
+              {{ t('Preview import', 'Vis import') }} →
+            </button>
+          </div>
+        } @else if (draft(); as d) {
+          @let c = d.content;
+          <h3>{{ d.title }} · {{ c.columns.length }} × {{ c.rows.length }}</h3>
+          <div class="outline-list">
+            @for (col of c.columns; track $index; let j = $index) {
+              <details [open]="c.columns.length === 1">
+                <summary>{{ col || '—' }}</summary>
+                @for (row of c.rows; track $index) {
+                  @let cell = c.cards[$index * c.columns.length + j];
+                  <p>
+                    <b>{{ cell.points || row }} · </b>{{ cell.question.text || '—' }}
+                    {{ cell.question.missing }}<br />
+                    → {{ cell.answer.text || '—' }} {{ cell.answer.missing }}
+                  </p>
+                }
+              </details>
+            }
+          </div>
+          @if (incomplete()) {
+            <small class="notice yellow"
+              >{{ t('Cards without an answer', 'Kort uden svar') }} · {{ incomplete() }}</small
+            >
+          }
+          @if (required().length) {
+            <b
+              >{{ required().length - missing().length }} / {{ required().length }}
+              {{ t('files matched', 'filer fundet') }}</b
+            >
+            @if (missing().length) {
+              <div class="notice yellow">
+                {{
+                  t(
+                    'Missing files can be added later in the editor.',
+                    'Manglende filer kan tilføjes i redigering senere.'
+                  )
+                }}<br />{{ missing().join(', ') }}
+              </div>
+              <button class="btn blue" (click)="input.click()">
+                {{ t('Attach media', 'Tilføj medier') }}
+              </button>
+            }
+          }
+          @if (files().size > required().length - missing().length) {
+            <small>{{ t('Unmatched files will be ignored.', 'Ubrugte filer ignoreres.') }}</small>
+          }
+          @if (links().length) {
+            <div class="notice yellow">
+              @for (url of links(); track url) {
+                <p class="text-sm">{{ url }}</p>
+              }
+              <label class="row mt-2"
+                ><input type="checkbox" [formField]="f.consent" />{{
+                  t(
+                    'I trust these external media links.',
+                    'Jeg stoler på disse eksterne medielinks.'
+                  )
+                }}</label
+              >
+            </div>
+          }
+          @if (!boardId() && boards().length) {
+            <label
+              >{{ t('Destination', 'Destination')
+              }}<select [formField]="f.target">
+                <option value="">{{ t('New private board', 'Nyt privat spil') }}</option>
+                @for (b of boards(); track b.id) {
+                  <option
+                    [value]="b.id"
+                    [disabled]="b.content.columns.length + c.columns.length > 12"
+                  >
+                    {{ t('Append to', 'Føj til') }} · {{ b.title }} ({{
+                      b.content.columns.length
+                    }}
+                    + {{ c.columns.length }})
+                  </option>
+                }
+              </select></label
+            >
+            @if (target()?.shared) {
+              <b class="notice yellow">{{
+                t('This adds content to a public board.', 'Indholdet føjes til et offentligt spil.')
+              }}</b>
+            }
+          }
+          @if (boardId()) {
+            <small>{{
+              t(
+                'Apply to the draft, then save in the editor.',
+                'Anvend på kladden, og gem derefter i redigering.'
+              )
+            }}</small>
+          }
+          <div class="row">
+            <button class="btn" (click)="step.set('file'); error.set('')">
+              {{ t('Back', 'Tilbage') }}
+            </button>
+            <button
+              class="btn lime ml-auto"
+              [disabled]="!!links().length && !model().consent"
+              (click)="apply()"
+            >
+              {{
+                scope() === 'card'
+                  ? t('Use question', 'Brug spørgsmål')
+                  : boardId() || target()
+                    ? t('Append categories', 'Tilføj kategorier')
+                    : t('Create private board', 'Opret privat spil')
+              }}
+              →
+            </button>
+          </div>
+        }
+      }
+    </fieldset>
+  }
+</dialog>
