@@ -1,7 +1,9 @@
+import { testWifi, testInvite } from './wifi.mjs';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 const browser = await chromium.launch({ channel: 'chrome' });
 const origin = process.env.QUIZ_URL || 'http://localhost:8787';
+const wifiTest = process.env.QUIZ_TEST_WIFI_KEY && origin === 'http://localhost:8788';
 const email = 'quiz-' + randomUUID() + '@example.com';
 const password = randomUUID();
 const errors = [];
@@ -154,6 +156,7 @@ try {
   await page.waitForURL('**/setup/*');
   await page.getByText('Every playable question has an answer.').waitFor();
   await shot(page, 'setup');
+  if (wifiTest) await testWifi(page, browser, shot);
   const deviceLink = await page.getByRole('link', { name: /Test screen/ }).getAttribute('href');
   const probe = await open(deviceLink.slice(origin.length), true);
   await probe.getByText(/Connected/).waitFor();
@@ -197,6 +200,7 @@ try {
   const tv = await open(await link.getAttribute('href').then((url) => url.slice(origin.length)));
   await click(page, 'Invite');
   await tv.getByText('Scan to join').waitFor();
+  if (wifiTest) await testInvite(page, browser, tv, code);
   async function player(name) {
     const phone = await open('/play/' + code, true);
     await phone.getByLabel('Nickname').fill(name);

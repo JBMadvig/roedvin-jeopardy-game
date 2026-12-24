@@ -1,4 +1,9 @@
 services:
+  game:
+    environment:
+      QUIZ_WIFI_KEY: "${QUIZ_TEST_WIFI_KEY:-}"
+      QUIZ_LOCAL_PORT: "8788"
   web:
     ports: !override
       - "127.0.0.1:8788:8787"
+      - "127.0.0.1:18788:8789"

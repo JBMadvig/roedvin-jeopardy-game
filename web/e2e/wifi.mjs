@@ -1,0 +1,117 @@
+import { expect } from '@playwright/test';
+import { run } from '../../wifi/helper.mjs';
+import QRCode from 'qrcode';
+
+const origin = 'http://127.0.0.1:8789';
+const loopback = { ip: '127.0.0.1', prefix: 8, network: 'test' };
+function startHelper(network) {
+  return run({
+    key: process.env.QUIZ_TEST_WIFI_KEY,
+    gamePort: 8788,
+    guestPort: 18788,
+    network,
+  });
+}
+
+// Exercise the real relay and guest routes without ever binding a LAN interface.
+export async function testWifi(page, browser, shot) {
+  const button = page.getByRole('switch', { name: 'Share over Wi-Fi' });
+  await expect(button).toBeDisabled();
+  let active = null;
+  const stop = startHelper(() => active);
+  const phone = await browser.newPage({ locale: 'en-GB', viewport: { width: 390, height: 844 } });
+  const qr = page.locator('.pair img');
+  try {
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(page.getByText(/Connect your Mac/)).toBeVisible();
+    await expect(qr).toHaveCount(0);
+    active = loopback;
+    await button.click();
+    await expect(button).toBeChecked();
+    const link = await page.getByRole('link', { name: /Test screen/ }).getAttribute('href');
+    expect(link.startsWith(origin + '/check#')).toBe(true);
+    const { size, data } = QRCode.create(link).modules;
+    const matches = await qr.evaluate(
+      async (img, { size, bits }) => {
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = img.naturalWidth;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const center = (n) => Math.floor(((n + 4.5) * canvas.width) / (size + 8));
+        return bits.every(
+          (bit, i) =>
+            (ctx.getImageData(center(i % size), center(Math.floor(i / size)), 1, 1).data[0] ===
+              0) ===
+            Boolean(bit),
+        );
+      },
+      { size, bits: Array.from(data) },
+    );
+    expect(matches).toBe(true);
+    await shot(page, 'wifi');
+    await phone.goto(link);
+    await expect(phone.getByText(/Connected/)).toBeVisible();
+    await expect(page.getByText(/1 connected/)).toBeVisible();
+    for (const path of [
+      '/login',
+      '/api/collections/boards/records',
+      '/game/rooms',
+      '/host/123456',
+    ]) {
+      expect((await phone.request.get(origin + path)).status()).toBe(404);
+    }
+    const result = await phone.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const socket = new WebSocket('ws://' + location.host + '/game/socket');
+          socket.onclose = () => resolve('disconnected');
+          socket.onopen = () => socket.send(JSON.stringify({ role: 'host' }));
+          socket.onmessage = (event) => {
+            resolve(JSON.parse(event.data).error);
+            socket.close();
+          };
+        }),
+    );
+    expect(result).toBe('closed');
+    active = { ...loopback, network: 'different' };
+    await expect(page.getByText(/Sharing stopped/)).toBeVisible({ timeout: 8000 });
+    await expect(phone.getByText(/Check ended/)).toBeVisible();
+    await expect(qr).toHaveCount(0);
+    await button.click();
+    await expect(button).toBeChecked();
+    await button.click();
+    await expect(button).toBeEnabled();
+    await expect(button).not.toBeChecked();
+    await expect(qr).toHaveCount(0);
+    console.log('Wi-Fi toggle, guest isolation, QR, network change and shutdown OK');
+  } finally {
+    stop();
+    await phone.close();
+  }
+  await expect(button).toBeDisabled();
+}
+
+export async function testInvite(page, browser, tv, code) {
+  const button = page.getByRole('switch', { name: 'Share over Wi-Fi' });
+  const stop = startHelper(() => loopback);
+  const guest = await browser.newPage({ locale: 'en-GB' });
+  try {
+    await button.click();
+    await expect(button).toBeChecked();
+    const join = origin + '/play/' + code;
+    await expect(tv.getByText(join)).toBeVisible();
+    await guest.goto(await page.getByText(/Live board/).getAttribute('href'));
+    await expect(guest.getByText(join)).toBeVisible();
+    await expect(guest.getByRole('switch')).toHaveCount(0);
+    await guest.goto(join);
+    await expect(guest.getByLabel('Nickname')).toBeVisible();
+  } finally {
+    stop();
+    await guest.close();
+  }
+  await expect(button).toBeDisabled();
+  await expect(tv.getByText('http://localhost:8788/play/' + code)).toBeVisible();
+  console.log('Live Wi-Fi invitation, guest TV and phone links, helper disconnect OK');
+}
