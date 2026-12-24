@@ -40,6 +40,9 @@ export class Media implements OnDestroy {
   html = viewChild<ElementRef<HTMLMediaElement>>('html');
   frame = viewChild<ElementRef<HTMLElement>>('frame');
   yt = signal<YT.Player | undefined>(undefined);
+  // Editing the clue text should not seek a playing preview back to its start.
+  start = computed(() => this.side().start);
+  end = computed(() => this.side().end);
   asset = computed(() => this.side().asset);
   source = computed(() => this.side().asset || this.side().url);
   youtube = computed(() => (this.side().kind === 'youtube' ? youtubeId(this.side().url) : ''));
@@ -118,13 +121,13 @@ export class Media implements OnDestroy {
   }
   sync() {
     const p = this.playback(),
-      s = this.side(),
+      start = this.start(),
       media = this.html()?.nativeElement,
       yt = this.yt();
-    let time = p?.position ?? s.start;
+    let time = p?.position ?? start;
     if (p?.playing) time += Math.max(0, Date.now() - p.at) / 1000;
-    time = Math.max(s.start || 0, time || 0);
-    const end = s.end || media?.duration || yt?.getDuration() || Infinity;
+    time = Math.max(start || 0, time || 0);
+    const end = this.end() || media?.duration || yt?.getDuration() || Infinity;
     const play = p?.playing && time < end;
     if (media && media.readyState) {
       if (Math.abs(media.currentTime - time) > (media.paused ? 0.01 : 0.35))

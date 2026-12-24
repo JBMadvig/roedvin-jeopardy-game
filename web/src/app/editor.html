@@ -263,6 +263,9 @@
                 </select>
               </label>
             }
+            @if (cardMode() === 'edit' && face().asset) {
+              <app-media class="media-preview" [side]="face()" />
+            }
             @if (face().kind && !face().asset) {
               <input [formField]="s.url" aria-label="URL" placeholder="https://…" />
             }

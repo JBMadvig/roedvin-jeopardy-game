@@ -6,6 +6,7 @@ import { blank, Board, card, category, Content, mediaLink, Side, side, validSide
 import { pb, t, user } from './common';
 import { Transfer } from './transfer';
 import { Face } from './face';
+import { Media } from './media';
 
 interface Asset {
   id: string;
@@ -13,7 +14,7 @@ interface Asset {
 }
 
 @Component({
-  imports: [Transfer, FormField, Face, CdkDrag, CdkDragHandle, CdkDropList],
+  imports: [Transfer, FormField, Face, Media, CdkDrag, CdkDragHandle, CdkDropList],
   templateUrl: './editor.html',
   host: { '(window:beforeunload)': 'beforeLeave($event)' },
 })

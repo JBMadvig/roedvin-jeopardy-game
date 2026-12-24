@@ -462,6 +462,28 @@ app-media audio {
 .card-dialog {
   width: min(94vw, 700px);
 }
+.media-preview {
+  grid-template-columns: minmax(0, 1fr);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
+  padding: 8px;
+  background: var(--cream);
+}
+.media-preview :is(img, video) {
+  max-height: min(25dvh, 190px);
+  border-radius: 5px;
+}
+.media-preview video {
+  width: min(100%, 340px);
+  background: var(--ink);
+}
+.media-preview .stack,
+.media-preview audio {
+  width: 100%;
+}
+.media-preview .display {
+  display: none;
+}
 .cdk-drag-placeholder {
   opacity: 0.22;
 }
