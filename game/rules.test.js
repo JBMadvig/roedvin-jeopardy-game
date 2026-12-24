@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readiness } from "./readiness.js";
 import { rehearse, createGame, join, host, buzz, view } from "./rules.js";
 
 function setup(rules = {}) {
@@ -111,6 +112,48 @@ test("undoing a manual correction does not take a turn away from a player", () =
   assert.equal(b.score, 0);
 });
 
+test("readiness counts playable cards, missing media, external links and incomplete answers without exposing clues", () => {
+  const blank = { text: "", kind: "" };
+  const board = {
+    title: "Test",
+    owner: "host",
+    content: {
+      columns: ["A", "B"],
+      rows: [50, 200],
+      cards: [
+        {
+          question: { ...blank, text: "secret clue", missing: "private.wav" },
+          answer: blank,
+        },
+        {
+          question: { ...blank, kind: "image", url: "https://example.org/a" },
+          answer: { ...blank, text: "secret answer" },
+        },
+        { question: blank, answer: blank },
+        { question: blank, answer: { ...blank, text: "orphan" } },
+      ],
+    },
+  };
+  const report = readiness(board, "other");
+  assert.equal(report.editable, false);
+  assert.equal(report.backup, false);
+  assert.equal(report.questions, 2);
+  assert.equal(report.answers, 1);
+  assert.equal(report.empty, 2);
+  assert.equal(report.missing, 1);
+  assert.equal(report.external, 1);
+  assert.deepEqual(
+    report.issues.map((i) => [i.index, i.kind]),
+    [
+      [0, "answer"],
+      [0, "missing"],
+      [1, "external"],
+      [3, "question"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(report), /secret|private.wav|example.org/);
+});
+
 test("pause freezes buzz windows, current player, playback and answer clock without automatic scoring", () => {
   const { g, a, b } = setup();
   g.grid[0].notes = "host-only";
@@ -169,4 +212,38 @@ test("rehearsal simulates players, jumps and resets without opening invitations"
   assert.equal(g.players[0].score, 0);
   assert.deepEqual(g.done, []);
   assert.equal(g.undo, undefined);
+});
+
+test("upload check uses a single HEAD per local file and ignores remote media", async (t) => {
+  const { checkUploads } = await import("./readiness.js");
+  const asset = "abcdefghijklmno/song.mp3";
+  const question = { asset, kind: "audio", text: "" };
+  const answer = {
+    text: "Answer",
+    url: "https://example.org/photo",
+    kind: "image",
+  };
+  const board = {
+    id: "test",
+    content: {
+      columns: ["Sounds"],
+      rows: [100, 200],
+      cards: [
+        { question, answer },
+        { question, answer },
+      ],
+    },
+  };
+  const request = t.mock.method(globalThis, "fetch", async () => ({
+    ok: false,
+  }));
+  const failed = await checkUploads(board, "http://pb");
+  assert.equal(request.mock.callCount(), 1);
+  const [url, options] = request.mock.calls[0].arguments;
+  assert.equal(url, "http://pb/api/files/assets/" + asset);
+  assert.equal(options.method, "HEAD");
+  assert.equal(options.headers.XQuizBoard, "test");
+  const report = readiness(board, "host", failed);
+  assert.equal(report.unavailable, 1);
+  assert.equal(report.issues.filter((i) => i.kind === "unavailable").length, 2);
 });
