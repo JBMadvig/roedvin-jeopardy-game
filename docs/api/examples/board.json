@@ -1,0 +1,33 @@
+{
+  "title": "Musik og instrumenter",
+  "shared": false,
+  "content": {
+    "columns": ["Lyde", "Guitar"],
+    "rows": [100, 200],
+    "font": "sans",
+    "size": 48,
+    "rules": { "manual": false, "penalty": false, "retry": false },
+    "cards": [
+      {
+        "question": { "text": "Hvad kaldes en lyd, der kastes tilbage?", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "answer": { "text": "Et ekko", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "points": 0
+      },
+      {
+        "question": { "text": "Hvor mange strenge har en almindelig guitar?", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "answer": { "text": "Seks", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "points": 0
+      },
+      {
+        "question": { "text": "Hvilken enhed måler frekvens?", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "answer": { "text": "Hertz", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "points": 250
+      },
+      {
+        "question": { "text": "Hvad kaldes klemmen, der hæver guitarens tonehøjde?", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "answer": { "text": "En capo", "kind": "", "url": "", "asset": "", "start": 0, "end": 0 },
+        "points": 0
+      }
+    ]
+  }
+}
