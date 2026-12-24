@@ -1,0 +1,187 @@
+<main class="page stack">
+  <div class="row justify-between">
+    <h1>{{ t('Game night setup', 'Klargør spilaften') }}</h1>
+    <a class="plain" routerLink="/boards">← {{ t('Boards', 'Mine spil') }}</a>
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (disconnected()) {
+    <div class="box row">
+      <b>{{ t('Connection lost', 'Forbindelsen blev afbrudt') }}</b><button
+        class="btn yellow"
+        (click)="connect()"
+      >
+        {{ t('Run again', 'Tjek igen') }}
+      </button>
+    </div>
+  } @else if (report(); as b) {
+    <section class="box row justify-between yellow">
+      <div>
+        <small>{{ t('Selected board', 'Valgt spil') }}</small>
+        <h2>{{ b.title }}</h2>
+      </div>
+      <div class="row">
+        @if (b.editable) {
+          <a class="btn" [routerLink]="['/edit', id]">{{ t('Edit board', 'Rediger spil') }}</a>
+        }
+        <button class="btn purple" [disabled]="!b.questions || busy()" (click)="run('rehearse')">
+          {{ t('Rehearse', 'Prøvespil') }}
+        </button>
+        <button class="btn lime" [disabled]="!b.questions || busy()" (click)="run('present')">
+          ▶
+          {{
+            b.issues.length ? t('Present anyway', 'Præsenter alligevel') : t('Present', 'Præsenter')
+          }}
+        </button>
+      </div>
+    </section>
+    <div class="checks">
+      <section class="stack box">
+        <h3>{{ t('Board check', 'Spiltjek') }}</h3>
+        <div class="counts">
+          <div class="blue">
+            <b>{{ b.questions }}</b>{{ t('Playable', 'Spilbare') }}
+          </div>
+          <div class="purple">
+            <b>{{ b.answers }}</b>{{ t('Answers', 'Svar') }}
+          </div>
+          <div class="pink">
+            <b>{{ b.empty }}</b>{{ t('Skipped', 'Springes over') }}
+          </div>
+        </div>
+        @if (!b.questions) {
+          <p role="alert">
+            {{ t('Add at least one playable question.', 'Tilføj mindst ét spilbart spørgsmål.') }}
+          </p>
+        }
+        @if (b.issues.length) {
+          <div>
+            <b>{{ t('Review issues', 'Gennemse problemer') }} · {{ b.issues.length }}</b>
+            <p>
+              {{ b.questions - b.answers }} {{ t('without an answer', 'uden svar') }} ·
+              {{ b.missing }}
+              {{
+                b.missing === 1
+                  ? t('missing file', 'manglende fil')
+                  : t('missing files', 'manglende filer')
+              }}
+              @if (b.unavailable) {
+                · {{ b.unavailable }} {{ t('unavailable uploads', 'utilgængelige uploads') }}
+              }
+            </p>
+          </div>
+          <ul>
+            @for (issue of b.issues; track $index) {
+              <li class="row">
+                <div>
+                  <strong>{{ issue.category }} · {{ issue.points }}</strong>
+                  <p>
+                    {{ issue.side === 'answer' ? t('Answer', 'Svar') : t('Question', 'Spørgsmål') }}
+                    · {{ describe(issue) }}
+                  </p>
+                </div>
+                @if (b.editable) {
+                  <a
+                    class="plain ml-auto"
+                    [routerLink]="['/edit', id]"
+                    [queryParams]="{ card: issue.index, side: issue.side }"
+                    >{{ t('Review', 'Gennemse') }} ↗</a
+                  >
+                }
+              </li>
+            }
+          </ul>
+        } @else if (b.questions) {
+          <b
+            >✓
+            {{
+              t('Every playable question has an answer.', 'Alle spilbare spørgsmål har svar.')
+            }}</b
+          >
+        }
+        <div
+          class="offline"
+          [class.lime]="!b.external && !b.missing && !b.unavailable"
+          [class.yellow]="b.external || b.missing || b.unavailable"
+        >
+          @if (b.external) {
+            <b
+              >{{ b.external }}
+              {{
+                b.external === 1
+                  ? t('external media link needs internet.', 'eksternt medielink kræver internet.')
+                  : t('external media links need internet.', 'eksterne medielinks kræver internet.')
+              }}</b
+            >
+          } @else {
+            <b>{{ t('No external media links.', 'Ingen eksterne medielinks.') }}</b>
+          }
+          <p>
+            {{
+              t(
+                'Rehearse to verify files, timing and playback on the TV.',
+                'Prøvespil for at tjekke filer, kliptider og afspilning på TV.'
+              )
+            }}
+          </p>
+        </div>
+        @if (b.backup) {
+          <button class="btn" [disabled]="busy()" (click)="run('zip')">
+            ↓ {{ t('Download ZIP backup', 'Hent ZIP-sikkerhedskopi') }}
+          </button>
+        }
+      </section>
+      <section class="stack box">
+        <h3>{{ t('Phone & TV check', 'Tjek telefon og TV') }}</h3>
+        <div class="row">
+          <strong class="address">{{ origin() }}</strong>
+          @if (local()) {
+            <b>{{ t('This laptop only', 'Kun denne computer') }}</b>
+          }
+        </div>
+        @if (!local()) {
+          <div class="pair">
+            @if (qr()) {
+              <img [src]="qr()" alt="QR" />
+            }
+            <p>
+              {{
+                t(
+                  'Scan on a phone and send a test buzz. For local play, use the same Wi-Fi as this laptop.',
+                  'Scan på en telefon og send et testbuzz. Ved lokalt spil skal du bruge samme wi-fi som computeren.'
+                )
+              }}
+            </p>
+          </div>
+        }
+        <div class="row" role="status">
+          <b>● {{ devices() }} {{ t('connected', 'tilsluttet') }}</b>
+          <span
+            >{{ pulses() }}
+            {{ pulses() === 1 ? t('test buzz', 'testbuzz') : t('test buzzes', 'testbuzz') }}</span
+          >
+        </div>
+        <p>
+          {{
+            t(
+              'Open the test on the big screen. Check all four corners and play the sound.',
+              'Åbn testen på storskærmen. Tjek alle fire hjørner, og afspil lyden.'
+            )
+          }}
+        </p>
+        <a class="btn blue" [href]="link()" target="_blank" rel="noopener"
+          >{{ t('Test screen & sound', 'Test skærm og lyd') }} ↗</a
+        >
+        <small>{{
+          t(
+            'Keep this page open while testing. Test devices never join a game.',
+            'Hold siden åben under testen. Testenheder deltager ikke i et spil.'
+          )
+        }}</small>
+      </section>
+    </div>
+  } @else {
+    <b>{{ t('Checking board…', 'Tjekker spil…') }}</b>
+  }
+</main>

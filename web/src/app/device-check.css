@@ -1,0 +1,38 @@
+main {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 54px 12px;
+  background: repeating-linear-gradient(45deg, var(--yellow) 0 32px, var(--cream) 32px 64px);
+}
+.box {
+  width: min(100%, 410px);
+  min-width: 0;
+}
+audio {
+  width: 100%;
+  min-width: 0;
+}
+.corner {
+  position: absolute;
+  border: var(--line);
+  padding: 6px 12px;
+  font: 1.4rem var(--display);
+}
+.tone1 {
+  top: 0;
+  left: 0;
+}
+.tone2 {
+  top: 0;
+  right: 0;
+}
+.tone3 {
+  bottom: 0;
+  right: 0;
+}
+.tone4 {
+  bottom: 0;
+  left: 0;
+}

@@ -13,6 +13,12 @@ export const routes: Routes = [
     loadComponent: () => import('./library').then((m) => m.Library),
   },
   {
+    path: 'setup/:id',
+    canActivate: [auth],
+    loadComponent: () => import('./setup').then((m) => m.Setup),
+  },
+  { path: 'check', loadComponent: () => import('./device-check').then((m) => m.DeviceCheck) },
+  {
     path: 'edit/:id',
     canDeactivate: [(page: import('./editor').Editor) => page.canLeave()],
     canActivate: [auth],

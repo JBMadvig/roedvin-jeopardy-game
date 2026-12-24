@@ -1,0 +1,33 @@
+<main>
+  <div class="box stack text-center">
+    <h2>{{ t('Device check', 'Enhedstest') }}</h2>
+    <b role="status">
+      @switch (status()) {
+        @case ('connecting') {
+          {{ t('Connecting…', 'Opretter forbindelse…') }}
+        }
+        @case ('ready') {
+          ✓ {{ t('Connected', 'Forbundet') }}
+        }
+        @case ('confirmed') {
+          ✓ {{ t('Buzz received', 'Buzz modtaget') }}
+        }
+        @case ('closed') {
+          {{ t('Check ended. Scan a new code.', 'Test slut. Scan en ny kode.') }}
+        }
+      }
+    </b>
+    <button
+      class="btn red big"
+      [disabled]="status() === 'connecting' || status() === 'closed'"
+      (click)="pulse()"
+    >
+      {{ t('Test buzz', 'Testbuzz') }}
+    </button>
+    <button class="btn blue" (click)="fullscreen()">⛶ {{ t('Fullscreen', 'Fuld skærm') }}</button>
+    <label>{{ t('Test sound', 'Test lyd') }}<audio controls src="/fx/correct.wav"></audio></label>
+  </div>
+  @for (n of [1, 2, 3, 4]; track n) {
+    <b [class]="'corner tone' + n">{{ n }}</b>
+  }
+</main>
