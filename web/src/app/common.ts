@@ -11,8 +11,14 @@ export function t(english: string, danish: string) {
 }
 export const avatars = ['🍒', '🦊', '🐸', '🪩', '🥑', '⚡', '🐙', '🍉'];
 
-export async function rooms(path = '') {
-  const response = await fetch('/game/rooms' + path, {
+export function gameSocket() {
+  return new WebSocket(
+    (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/game/socket',
+  );
+}
+
+export async function rooms(path = '', rehearsal = false) {
+  const response = await fetch((rehearsal ? '/game/rehearsals' : '/game/rooms') + path, {
     method: path ? 'POST' : 'GET',
     headers: { Authorization: pb.authStore.token },
   });
@@ -29,7 +35,7 @@ export async function rooms(path = '') {
     );
   return response.json();
 }
-export async function present(id: string) {
-  const { code } = await rooms('/' + id);
+export async function present(id: string, rehearsal = false) {
+  const { code } = await rooms('/' + id, rehearsal);
   location.assign('/host/' + code);
 }

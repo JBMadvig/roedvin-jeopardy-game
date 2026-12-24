@@ -1,5 +1,6 @@
 import { createServer } from "node:http";
-import { randomInt } from "node:crypto";
+import { checkUploads, readiness } from "./readiness.js";
+import { randomInt, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -11,6 +12,7 @@ import {
   currentFace,
   host,
   join,
+  rehearse,
   view,
 } from "./rules.js";
 
@@ -27,14 +29,21 @@ const list = db.prepare(
 const prune = db.prepare(
   "DELETE FROM games WHERE updated < ? AND json_extract(state,'$.phase') = 'finished'",
 );
+// Practice sessions never reach the live game database or Resume list.
+const rehearsals = new Map();
 function load(code) {
   check(typeof code === "string");
+  if (rehearsals.has(code)) return structuredClone(rehearsals.get(code).game);
   const row = read.get(code);
   check(row, "missing");
   return JSON.parse(row.state);
 }
 
 function save(g) {
+  if (g.rehearsal) {
+    rehearsals.set(g.code, { game: g, updated: Date.now() });
+    return;
+  }
   write.run(g.code, g.owner, g.board, JSON.stringify(g), Date.now());
 }
 
@@ -56,7 +65,12 @@ async function account(token) {
 async function stream(req, res, code, secret, id, file) {
   const g = load(code);
   const asset = id + "/" + file;
-  check(secret === g.display && currentFace(g)?.asset === asset);
+  const shown = secret === g.display && currentFace(g)?.asset === asset;
+  const preview =
+    secret === g.preview &&
+    g.phase === "question" &&
+    g.grid[g.index].answer.asset === asset;
+  check(shown || preview);
   const headers = { XQuizBoard: g.board };
   if (req.headers.range) headers.range = req.headers.range;
   const source = await fetch(pb + "/api/files/assets/" + asset, {
@@ -95,14 +109,15 @@ const server = createServer(async (req, res) => {
         ),
       );
     }
-    const match = req.url.match(/^\/game\/rooms\/([a-z0-9]{15})$/);
+    const match = req.url.match(/^\/game\/(rooms|rehearsals)\/([a-z0-9]{15})$/);
     check(req.method === "POST" && match);
-    const board = await pocket("boards/records/" + match[1], token);
+    const board = await pocket("boards/records/" + match[2], token);
     let code;
     do {
       code = String(randomInt(100000, 1000000));
-    } while (read.get(code));
+    } while (read.get(code) || rehearsals.has(code));
     const g = createGame(board, owner, code);
+    if (match[1] === "rehearsals") rehearse(g);
     save(g);
     res.end(JSON.stringify({ code }));
   } catch (error) {
@@ -126,6 +141,15 @@ function send(client, data) {
 }
 
 function broadcast(g, event) {
+  const online = new Set();
+  for (const client of sockets.clients) {
+    if (
+      client.code === g.code &&
+      client.role === "player" &&
+      client.readyState === 1
+    )
+      online.add(client.id);
+  }
   const views = new Map();
   for (const client of sockets.clients) {
     if (client.code !== g.code) continue;
@@ -137,7 +161,13 @@ function broadcast(g, event) {
       client.close();
       continue;
     }
-    if (!views.has(client.role)) views.set(client.role, view(g, client.role));
+    if (!views.has(client.role)) {
+      const state = view(g, client.role);
+      if (client.role === "host")
+        for (const p of state.players)
+          p.online = g.rehearsal || online.has(p.id);
+      views.set(client.role, state);
+    }
     send(client, {
       state: views.get(client.role),
       event,
@@ -146,13 +176,46 @@ function broadcast(g, event) {
   }
 }
 
+// A short-lived setup link can only register a device and send a test pulse.
+const checks = new Map();
+function reportCheck(test) {
+  send(test.host, { devices: test.probes.size, pulses: test.pulses });
+}
 async function connect(client, m) {
+  if (m.role === "setup") {
+    check(typeof m.board === "string" && /^[a-z0-9]{15}$/.test(m.board));
+    const owner = await account(m.token);
+    const board = await pocket("boards/records/" + m.board, m.token);
+    const unavailable = await checkUploads(board, pb);
+    if (client.readyState !== 1) return;
+    const key = randomUUID();
+    const test = { key, host: client, probes: new Set(), pulses: 0 };
+    checks.set(key, test);
+    client.test = test;
+    send(client, {
+      report: readiness(board, owner, unavailable),
+      key,
+      origin: process.env.QUIZ_ORIGIN,
+    });
+    return;
+  }
+  if (m.role === "probe") {
+    const test = checks.get(m.token);
+    check(test, "missing");
+    check(test.probes.size < 100, "full");
+    client.test = test;
+    test.probes.add(client);
+    send(client, { ready: true });
+    reportCheck(test);
+    return;
+  }
   check(["host", "player", "display"].includes(m.role));
   const owner = m.role === "host" && (await account(m.token));
   const g = load(m.code);
   if (m.role === "host") check(owner === g.owner, "login");
   if (m.role === "display") check(g.display === m.token, "missing");
   if (m.role === "player") {
+    check(!g.rehearsal, "closed");
     const p = m.token ? g.players.find((p) => p.key === m.token) : join(g, m);
     check(p, "removed");
     if (!m.token) save(g);
@@ -173,12 +236,38 @@ sockets.on("connection", (client, req) => {
     URL.parse(req.headers.origin)?.host !== req.headers.host
   )
     return client.close();
+  client.on("close", () => {
+    const test = client.test;
+    if (test?.host === client) {
+      checks.delete(test.key);
+      for (const probe of test.probes) probe.close();
+    } else if (test) {
+      test.probes.delete(client);
+      reportCheck(test);
+    }
+    if (client.role === "player" && db.isOpen && read.get(client.code))
+      broadcast(load(client.code));
+  });
   let connecting = false;
   client.on("message", async (data) => {
     try {
       const m = JSON.parse(data);
+      if (connecting) return;
+      if (client.test) {
+        const test = client.test;
+        if (
+          test.probes.has(client) &&
+          m.type === "pulse" &&
+          (!client.lastPulse || Date.now() - client.lastPulse >= 300)
+        ) {
+          client.lastPulse = Date.now();
+          test.pulses++;
+          send(client, { confirmed: true });
+          reportCheck(test);
+        }
+        return;
+      }
       if (!client.code) {
-        if (connecting) return;
         connecting = true;
         try {
           await connect(client, m);
@@ -197,7 +286,7 @@ sockets.on("connection", (client, req) => {
       )
         return;
       save(g);
-      broadcast(g, m.type);
+      broadcast(g, m.type === "simulate" ? "buzz" : m.type);
     } catch (e) {
       const known = ["login", "closed", "full", "taken", "missing", "removed"];
       send(client, {
@@ -208,6 +297,11 @@ sockets.on("connection", (client, req) => {
 });
 
 setInterval(() => {
+  const active = new Set([...sockets.clients].map((c) => c.code));
+  for (const [code, r] of rehearsals) {
+    if (!active.has(code) && Date.now() - r.updated > 3600000)
+      rehearsals.delete(code);
+  }
   for (const client of sockets.clients) {
     if (!client.alive) client.terminate();
     else {
