@@ -13,12 +13,13 @@ export function createGame(board, owner, code) {
       rows.length <= 12,
   );
   check(cards.length === rows.length * columns.length);
-  const grid = cards.map(({ question, answer, points }, index) => {
+  const grid = cards.map(({ question, answer, points, notes }, index) => {
     const value = points || rows[Math.floor(index / columns.length)];
     check(Number.isInteger(value) && value > 0 && value <= 100000);
     return {
       question,
       answer,
+      notes,
       value,
       available: !!(question.text.trim() || question.kind),
     };
@@ -33,6 +34,7 @@ export function createGame(board, owner, code) {
     board: board.id,
     title: board.title,
     display: randomUUID(),
+    preview: randomUUID(),
     columns,
     grid,
     rules,
@@ -41,6 +43,7 @@ export function createGame(board, owner, code) {
     players: [],
     done: [],
     phase: "lobby",
+    seconds: 0,
     invite: false,
     limit: 32,
     epoch: 0,
@@ -52,7 +55,7 @@ export function createGame(board, owner, code) {
 }
 
 export function join(g, { name, avatar }) {
-  check(g.invite && g.phase !== "finished", "closed");
+  check(!g.paused && g.invite && g.phase !== "finished", "closed");
   check(g.players.length < g.limit, "full");
   name = name.trim();
   check(
@@ -83,12 +86,14 @@ function gate(g, open) {
   g.epoch++;
   g.open = open;
   g.winner = "";
+  delete g.deadline;
 }
 
 export function buzz(g, id, epoch) {
   if (
     g.phase !== "question" ||
     g.invite ||
+    g.paused ||
     !g.open ||
     epoch !== g.epoch ||
     g.blocked.includes(id) ||
@@ -97,6 +102,7 @@ export function buzz(g, id, epoch) {
     return false;
   gate(g, false);
   g.winner = id;
+  if (g.seconds) g.deadline = Date.now() + g.seconds * 1000;
   return true;
 }
 
@@ -122,27 +128,107 @@ function snapshot(g, player) {
   });
 }
 
+export function rehearse(g) {
+  g.players = [];
+  g.limit = 3;
+  g.seconds = 0;
+  delete g.resumePlay;
+  g.done = [];
+  g.phase = "board";
+  g.paused = false;
+  delete g.pick;
+  g.index = -1;
+  g.blocked = [];
+  delete g.play;
+  delete g.undo;
+  delete g.held;
+  gate(g, false);
+  g.invite = true;
+  ["Alex", "Kim", "Sam"].forEach((name, avatar) => join(g, { name, avatar }));
+  g.invite = false;
+  g.rehearsal = true;
+}
+
+// Keep the responder and invalidate in-flight buzzes across a break.
+function hold(g) {
+  const now = Date.now();
+  if (g.deadline) {
+    g.held = Math.max(0, g.deadline - now);
+    delete g.deadline;
+  }
+  if (g.play?.playing) {
+    g.play.position += Math.max(0, now - g.play.at) / 1000;
+    g.play.playing = false;
+  }
+  g.epoch++;
+}
+
+function release(g) {
+  if (g.held !== undefined) {
+    g.deadline = Date.now() + g.held;
+    delete g.held;
+  }
+  g.epoch++;
+}
+
 export function host(g, m) {
   const question = g.phase === "question";
   const player = g.players.find((p) => p.id === m.id);
+  if (g.rehearsal && m.type === "reset") return rehearse(g);
   check(g.phase !== "finished");
+  if (m.type === "pause") {
+    check(
+      !g.invite &&
+        g.phase !== "lobby" &&
+        typeof m.paused === "boolean" &&
+        !!g.paused !== m.paused,
+    );
+    g.paused = m.paused;
+    if (g.paused) {
+      g.resumePlay = !!g.play?.playing;
+      hold(g);
+    } else {
+      release(g);
+      if (g.resumePlay) {
+        g.play.playing = true;
+        g.play.at = Date.now();
+      }
+      delete g.resumePlay;
+    }
+    return;
+  }
+  check(!g.paused);
+  if (g.invite)
+    check(
+      ["invite", "start", "remove", "finish", "timer", "adjust"].includes(
+        m.type,
+      ),
+    );
   switch (m.type) {
+    case "timer":
+      check(
+        !g.winner &&
+          Number.isInteger(m.seconds) &&
+          m.seconds >= 0 &&
+          m.seconds <= 120,
+      );
+      g.seconds = m.seconds;
+      break;
+    case "simulate":
+      check(g.rehearsal && player && buzz(g, player.id, m.epoch));
+      break;
     case "invite":
+      check(!g.rehearsal);
       check(
         Number.isInteger(m.limit) &&
           m.limit >= Math.max(1, g.players.length) &&
           m.limit <= 100,
       );
       g.limit = m.limit;
-      if (g.invite !== !!m.open) g.epoch++;
-      g.invite = !!m.open;
-      if (g.invite && g.play?.playing) {
-        const elapsed = (Date.now() - g.play.at) / 1000;
-        g.play = {
-          position: g.play.position + elapsed,
-          at: Date.now(),
-          playing: false,
-        };
+      if (g.invite !== !!m.open) {
+        g.invite = !!m.open;
+        if (g.invite) hold(g);
+        else release(g);
       }
       break;
     case "start":
@@ -150,12 +236,43 @@ export function host(g, m) {
       g.phase = "board";
       g.invite = false;
       break;
+    case "category": {
+      check(g.phase === "board");
+      const open = [
+        ...new Set(
+          g.grid.flatMap((card, i) =>
+            card.available && !g.done.includes(i) ? [i % g.columns.length] : [],
+          ),
+        ),
+      ];
+      check(open.length);
+      g.pick = m.clear
+        ? undefined
+        : open[Math.floor(Math.random() * open.length)];
+      break;
+    }
+    case "random": {
+      check(g.phase === "board");
+      const open = g.grid.flatMap((card, i) =>
+        card.available &&
+        !g.done.includes(i) &&
+        (g.pick === undefined || g.pick === i % g.columns.length)
+          ? [i]
+          : [],
+      );
+      check(open.length);
+      return host(g, {
+        type: "select",
+        index: open[Math.floor(Math.random() * open.length)],
+      });
+    }
     case "select":
       check(
-        g.phase === "board" &&
+        (g.phase === "board" || g.rehearsal) &&
           Number.isInteger(m.index) &&
           g.grid[m.index]?.available,
       );
+      delete g.pick;
       g.index = m.index;
       g.done = g.done.filter((i) => i !== m.index);
       g.phase = "question";
@@ -209,8 +326,11 @@ export function host(g, m) {
       const prev = g.undo;
       check(prev);
       g.players.find((p) => p.id === prev.player).score = prev.score;
+      delete g.pick;
       if (prev.state) {
         Object.assign(g, prev.state);
+        delete g.deadline;
+        if (g.winner && g.seconds) g.deadline = Date.now() + g.seconds * 1000;
         g.epoch++;
       }
       delete g.undo;
@@ -219,7 +339,10 @@ export function host(g, m) {
     case "remove":
       check(player);
       g.players.splice(g.players.indexOf(player), 1);
-      if (g.winner === player.id) gate(g, true);
+      if (g.winner === player.id) {
+        delete g.held;
+        gate(g, true);
+      }
       delete g.undo;
       break;
     case "media":
@@ -247,7 +370,11 @@ export function view(g, role) {
     invite,
     limit,
     winner,
-    open: open && !invite,
+    paused: !!g.paused,
+    rehearsal: !!g.rehearsal,
+    remainingMs:
+      g.held ?? (g.deadline ? Math.max(0, g.deadline - Date.now()) : undefined),
+    open: open && !invite && !g.paused,
     blocked,
     epoch,
     index,
@@ -259,6 +386,7 @@ export function view(g, role) {
   return {
     ...state,
     code: g.code,
+    pick: g.pick,
     columns: g.columns,
     font: g.font,
     size: g.size,
@@ -272,6 +400,10 @@ export function view(g, role) {
     now: Date.now(),
     ...(role === "host" && {
       display: g.display,
+      seconds: g.seconds || 0,
+      notes: phase === "question" ? g.grid[index].notes : undefined,
+      board: g.board,
+      preview: g.preview,
       canUndo: !!g.undo,
       answer: phase === "question" ? g.grid[index].answer : undefined,
     }),

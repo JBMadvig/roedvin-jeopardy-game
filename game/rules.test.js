@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createGame, join, host, buzz, view } from "./rules.js";
+import { rehearse, createGame, join, host, buzz, view } from "./rules.js";
 
 function setup(rules = {}) {
   const g = createGame(
@@ -66,8 +66,11 @@ test("manual lock, penalties, retries, score edits, removal", () => {
 
 test("private projections and invitation rules", () => {
   const { g, a } = setup();
+  assert.ok(g.preview && g.preview !== g.display);
+  assert.equal(view(g, "host").preview, g.preview);
   for (const role of ["player", "display"]) {
     const json = JSON.stringify(view(g, role));
+    assert.ok(!json.includes(g.preview));
     assert.ok(!json.includes(a.key) && !json.includes("private text"));
     assert.equal(json.includes("question text"), role === "display");
   }
@@ -106,4 +109,64 @@ test("undoing a manual correction does not take a turn away from a player", () =
   host(g, { type: "reveal" });
   assert.equal(g.phase, "answer");
   assert.equal(b.score, 0);
+});
+
+test("pause freezes buzz windows, current player, playback and answer clock without automatic scoring", () => {
+  const { g, a, b } = setup();
+  g.grid[0].notes = "host-only";
+  g.grid[0].question.kind = "audio";
+  host(g, { type: "timer", seconds: 10 });
+  host(g, { type: "media", position: 2, playing: true });
+  const epoch = g.epoch;
+  host(g, { type: "pause", paused: true });
+  assert.equal(g.play.playing, false);
+  assert.equal(view(g, "player").open, false);
+  assert.ok(!buzz(g, a.id, g.epoch));
+  assert.throws(() => host(g, { type: "skip" }));
+  host(g, { type: "pause", paused: false });
+  assert.ok(g.play.playing);
+  assert.ok(!buzz(g, b.id, epoch));
+  assert.ok(buzz(g, a.id, g.epoch));
+  assert.ok(view(g, "host").remainingMs > 0);
+  assert.equal(view(g, "host").notes, "host-only");
+  for (const role of ["display", "player"])
+    assert.doesNotMatch(JSON.stringify(view(g, role)), /host-only/);
+  host(g, { type: "pause", paused: true });
+  assert.equal(view(g, "display").remainingMs, g.held);
+  assert.throws(() => host(g, { type: "correct", epoch: g.epoch }));
+  host(g, { type: "pause", paused: false });
+  g.deadline = Date.now() - 1;
+  assert.equal(view(g, "host").remainingMs, 0);
+  assert.equal(g.winner, a.id);
+  assert.equal(a.score, 0);
+  host(g, { type: "correct", epoch: g.epoch });
+  assert.equal(a.score, 100);
+  assert.equal(view(g, "host").remainingMs, undefined);
+});
+
+test("rehearsal simulates players, jumps and resets without opening invitations", () => {
+  const { g, a } = setup();
+  assert.throws(() => host(g, { type: "simulate", id: a.id, epoch: g.epoch }));
+  assert.throws(() => host(g, { type: "reset" }));
+  rehearse(g);
+  assert.throws(() => host(g, { type: "invite", open: true, limit: 10 }));
+  assert.equal(g.players.length, 3);
+  host(g, { type: "category" });
+  assert.equal(g.pick, 0);
+  host(g, { type: "random" });
+  assert.equal(g.index, 0);
+  const player = g.players[0];
+  host(g, { type: "simulate", id: player.id, epoch: g.epoch });
+  host(g, { type: "correct", epoch: g.epoch });
+  assert.equal(player.score, 100);
+  host(g, { type: "select", index: 0 });
+  assert.equal(g.phase, "question");
+  host(g, { type: "skip" });
+  assert.throws(() => host(g, { type: "random" }));
+  host(g, { type: "finish" });
+  host(g, { type: "reset" });
+  assert.equal(g.phase, "board");
+  assert.equal(g.players[0].score, 0);
+  assert.deepEqual(g.done, []);
+  assert.equal(g.undo, undefined);
 });
