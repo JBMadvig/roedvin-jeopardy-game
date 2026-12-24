@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "title": "Guitar night",
+  "categories": [
+    {
+      "name": "Instruments",
+      "questions": [
+        {
+          "points": 100,
+          "question": "How many strings does a standard guitar have?",
+          "answer": "Six"
+        },
+        {
+          "points": 200,
+          "question": "What device clamps across the strings to raise the pitch?",
+          "answer": "A capo"
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "questions": [
+        {
+          "points": 100,
+          "question": "What unit measures frequency?",
+          "answer": "Hertz"
+        },
+        {
+          "points": 250,
+          "question": "What is reflected sound called?",
+          "answer": "An echo"
+        }
+      ]
+    }
+  ]
+}

@@ -49,7 +49,7 @@
                 "input": "public"
               }
             ],
-            "allowedCommonJsDependencies": ["qrcode"],
+            "allowedCommonJsDependencies": ["qrcode","papaparse"],
             "styles": [
               "src/styles.css"
             ]

@@ -5,10 +5,12 @@ export interface Side {
   kind: string;
   url: string;
   asset: string;
+  missing?: string;
   start: number;
   end: number;
 }
 export interface Card {
+  notes?: string;
   question: Side;
   answer: Side;
   points: number;
@@ -25,6 +27,8 @@ export interface Board {
   id: string;
   owner: string;
   shared: boolean;
+  reusable?: boolean;
+  updated?: string;
   title: string;
   content: Content;
 }
@@ -64,8 +68,23 @@ export function youtubeId(url: string) {
     return '';
   }
 }
+export function mediaLink(kind: string, url: string) {
+  const link = URL.parse(url);
+  if (
+    !link ||
+    link.protocol !== 'https:' ||
+    link.username ||
+    link.password ||
+    link.href.length > 4096 ||
+    !/^(?:[a-z0-9-]+\.)+[a-z]{2,}$/i.test(link.hostname) ||
+    /\.(?:local|localhost|internal|lan)$/i.test(link.hostname) ||
+    (kind === 'youtube' && (!youtubeId(url) || link.port))
+  )
+    return null;
+  return link.href;
+}
 export function validSide(s: Side) {
   if (!s.kind) return true;
-  const source = s.asset || (s.kind === 'youtube' ? youtubeId(s.url) : /^https:\/\//.test(s.url));
+  const source = s.asset || mediaLink(s.kind, s.url);
   return !!source && (s.kind === 'image' || (s.start >= 0 && (!s.end || s.end > s.start)));
 }
