@@ -324,3 +324,52 @@ a.btn:active {
     width: min(100%, 450px);
   }
 }
+dialog {
+  margin: auto;
+  max-height: 92dvh;
+  width: min(92vw, 460px);
+  color: inherit;
+}
+dialog::backdrop {
+  background: #19151eaa;
+}
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(345px, 100%), 1fr));
+  gap: 26px;
+}
+.cover {
+  display: grid;
+  height: 145px;
+  border: var(--line);
+  border-radius: 8px;
+  gap: 4px;
+  padding: 12px;
+}
+.tone0 {
+  background: var(--purple);
+}
+.tone1 {
+  background: var(--yellow);
+}
+.tone2 {
+  background: var(--blue);
+}
+.tone3 {
+  background: var(--pink);
+}
+.tone4 {
+  background: var(--lime);
+}
+.cover i,
+.cover b {
+  border: 2px solid;
+  border-radius: 4px;
+  background: #ffffff77;
+}
+.cover b {
+  background: var(--ink);
+}
+.cover .filled {
+  background: white;
+}

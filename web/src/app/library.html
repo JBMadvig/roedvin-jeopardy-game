@@ -1,1 +1,95 @@
-<p>library works!</p>
+<main class="page stack">
+  <div class="row justify-between">
+    <h1>{{ shared() ? t('Public boards', 'Offentlige spil') : t('My boards', 'Mine spil') }}</h1>
+    <button class="btn yellow" (click)="createDialog.showModal()">
+      ＋ {{ t('New board', 'Nyt spil') }}
+    </button>
+  </div>
+  <div class="row">
+    <button class="btn" [class.purple]="!shared()" (click)="shared.set(false)">
+      {{ t('Mine', 'Mine') }}
+    </button>
+    <button class="btn" [class.purple]="shared()" (click)="shared.set(true)">
+      {{ t('Community', 'Fællesskab') }}
+    </button>
+  </div>
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  @if (!busy()) {
+    <section class="shelf">
+      @for (b of boards(); track b.id; let i = $index) {
+        @if (shared() ? b.shared : b.owner === user()) {
+          <article class="box stack">
+            <div
+              class="cover"
+              [class]="'tone' + (i % 5)"
+              [style.grid-template-columns]="'repeat(' + b.content.columns.length + ',1fr)'"
+            >
+              @for (name of b.content.columns; track $index) {
+                <b></b>
+              }
+              @for (c of b.content.cards; track $index) {
+                <i [class.filled]="c.question.text || c.question.kind"></i>
+              }
+            </div>
+            <div>
+              <h3>{{ b.title }}</h3>
+              <small
+                >{{ b.content.columns.length }} × {{ b.content.rows.length }} ·
+                {{ b.shared ? t('Public', 'Offentligt') : t('Private', 'Privat') }}</small
+              >
+            </div>
+            <div class="row mt-auto">
+              <button class="btn lime" (click)="play(b.id)">
+                ▶ {{ t('Present', 'Præsenter') }}
+              </button>
+              @if (b.owner === user()) {
+                <a class="btn" [routerLink]="['/edit', b.id]">{{ t('Edit', 'Rediger') }}</a>
+                <button class="plain ml-auto" (click)="remove(b)">{{ t('Delete', 'Slet') }}</button>
+              }
+            </div>
+            @for (g of games(); track g.code) {
+              @if (b.id === g.board) {
+                <a class="btn purple" [routerLink]="['/host', g.code]"
+                  >{{ t('Resume', 'Fortsæt') }} · {{ g.code }} →</a
+                >
+              }
+            }
+          </article>
+        }
+      }
+      @if (!hasBoards()) {
+        <div class="box stack items-center text-center">
+          <img width="175" src="/buzzer.svg" alt="" />
+          <h3>
+            {{
+              shared()
+                ? t('No public boards yet', 'Ingen offentlige spil endnu')
+                : t('Make your first board', 'Opret dit første spil')
+            }}
+          </h3>
+          @if (!shared()) {
+            <button class="btn yellow" (click)="createDialog.showModal()">
+              {{ t('Create board', 'Opret spil') }} →
+            </button>
+          }
+        </div>
+      }
+    </section>
+  }
+  <dialog #createDialog class="box">
+    <form class="stack" (submit)="$event.preventDefault(); createDialog.close(); create()">
+      <h2>{{ t('New board', 'Nyt spil') }}</h2>
+      <label>{{ t('Board title', 'Spillets titel') }}<input autofocus [formField]="input" /></label>
+      <div class="row">
+        <button type="button" class="btn" (click)="createDialog.close()">
+          {{ t('Cancel', 'Annuller') }}
+        </button>
+        <button class="btn lime" [disabled]="!title().trim() || title().length > 100">
+          {{ t('Create', 'Opret') }} →
+        </button>
+      </div>
+    </form>
+  </dialog>
+</main>
