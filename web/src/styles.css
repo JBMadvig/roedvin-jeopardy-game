@@ -373,3 +373,45 @@ dialog::backdrop {
 .cover .filled {
   background: white;
 }
+app-face {
+  display: block;
+  width: 100%;
+  container-type: inline-size;
+}
+.face {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 1rem;
+  gap: 14px;
+  min-height: min(48cqw, 50vh);
+  font-weight: 700;
+  line-height: 1.15;
+}
+.face p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+app-media {
+  width: 100%;
+  display: grid;
+  place-items: center;
+  gap: 10px;
+}
+app-media img,
+app-media video,
+.frame {
+  max-height: 42vh;
+  object-fit: contain;
+  max-width: 100%;
+}
+app-media audio {
+  max-width: 100%;
+}
+.frame {
+  width: min(100%, 75vh);
+  aspect-ratio: 16/9;
+}

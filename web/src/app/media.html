@@ -1,1 +1,46 @@
-<p>media works!</p>
+@switch (side().kind) {
+  @case ('youtube') {
+    <div #frame class="frame"></div>
+  }
+  @case ('image') {
+    @if (url()) {
+      <img [src]="url()" [alt]="side().text" (error)="failed.set(true)" />
+    }
+  }
+  @case ('video') {
+    @if (url()) {
+      <video
+        #html
+        [src]="url()"
+        playsinline
+        preload="metadata"
+        [controls]="!playback()"
+        (loadedmetadata)="sync()"
+        (error)="failed.set(true)"
+      ></video>
+    }
+  }
+  @case ('audio') {
+    @if (url()) {
+      <div class="stack items-center">
+        <span class="display text-4xl">♫</span>
+        <audio
+          #html
+          [src]="url()"
+          preload="metadata"
+          [controls]="!playback()"
+          (loadedmetadata)="sync()"
+          (error)="failed.set(true)"
+        ></audio>
+      </div>
+    }
+  }
+}
+@if (blocked()) {
+  <button class="btn lime" (click)="enable()">
+    {{ t('Enable playback', 'Aktivér afspilning') }}
+  </button>
+}
+@if (failed()) {
+  <small role="alert">{{ t('Media unavailable', 'Mediet er ikke tilgængeligt') }}</small>
+}

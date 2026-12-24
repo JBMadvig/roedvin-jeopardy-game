@@ -1,1 +1,10 @@
-<p>face works!</p>
+<div class="face" [style.font-family]="family(font())">
+  @if (side().text) {
+    <p [style.font-size]="'clamp(18px,' + size() / 12 + 'cqw,' + size() + 'px)'">
+      {{ side().text }}
+    </p>
+  }
+  @if (side().kind) {
+    <app-media [side]="side()" [live]="live()" [playback]="playback()" [muted]="muted()" />
+  }
+</div>
