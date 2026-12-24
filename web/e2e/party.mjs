@@ -1,3 +1,4 @@
+import { openDisplay, testDisplay } from './tv.mjs';
 import { testWifi, testInvite } from './wifi.mjs';
 import { chromium, expect } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
@@ -167,9 +168,7 @@ try {
   await click(page, 'Rehearse');
   await page.waitForURL('**/host/*');
   await probe.getByText(/Check ended/).waitFor();
-  const fakeTV = await open(
-    (await page.getByText(/Live board/).getAttribute('href')).slice(origin.length),
-  );
+  const fakeTV = await openDisplay(page);
   await click(page, 'Random category');
   await expect(fakeTV.locator('.picked')).toHaveCount(1);
   await expect(page.locator('.picked')).toHaveCount(1);
@@ -195,12 +194,11 @@ try {
   console.log('Registration, board, save, reload, presentation OK');
   // LIVE
   const code = page.url().split('/').pop();
-  const link = page.getByText(/Live board/);
-  await link.waitFor();
-  const tv = await open(await link.getAttribute('href').then((url) => url.slice(origin.length)));
+  const tv = await open('/tv');
+  await testDisplay(page, tv, shot);
   await click(page, 'Invite');
   await tv.getByText('Scan to join').waitFor();
-  if (wifiTest) await testInvite(page, browser, tv, code);
+  if (wifiTest) await testInvite(page, browser, tv, code, shot);
   async function player(name) {
     const phone = await open('/play/' + code, true);
     await phone.getByLabel('Nickname').fill(name);

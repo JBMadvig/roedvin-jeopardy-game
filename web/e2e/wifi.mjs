@@ -1,3 +1,4 @@
+import { pairDisplay } from './tv.mjs';
 import { expect } from '@playwright/test';
 import { run } from '../../wifi/helper.mjs';
 import QRCode from 'qrcode';
@@ -93,7 +94,7 @@ export async function testWifi(page, browser, shot) {
   await expect(button).toBeDisabled();
 }
 
-export async function testInvite(page, browser, tv, code) {
+export async function testInvite(page, browser, tv, code, shot) {
   const button = page.getByRole('switch', { name: 'Share over Wi-Fi' });
   const stop = startHelper(() => loopback);
   const guest = await browser.newPage({ locale: 'en-GB' });
@@ -102,9 +103,14 @@ export async function testInvite(page, browser, tv, code) {
     await expect(button).toBeChecked();
     const join = origin + '/play/' + code;
     await expect(tv.getByText(join)).toBeVisible();
-    await guest.goto(await page.getByText(/Live board/).getAttribute('href'));
+    await guest.goto(origin + '/tv');
+    await pairDisplay(page, guest, origin, shot);
+    await expect(page.getByRole('button', { name: /TV connected.*2/ })).toBeVisible();
     await expect(guest.getByText(join)).toBeVisible();
     await expect(guest.getByRole('switch')).toHaveCount(0);
+    await guest.getByRole('button', { name: 'New TV code' }).click();
+    await expect(guest.locator('app-tv-code .digits b')).toHaveCount(4);
+    await expect(page.getByRole('button', { name: /TV connected.*2/ })).toHaveCount(0);
     await guest.goto(join);
     await expect(guest.getByLabel('Nickname')).toBeVisible();
   } finally {
