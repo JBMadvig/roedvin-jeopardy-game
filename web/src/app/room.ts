@@ -64,11 +64,12 @@ export class Room implements OnDestroy {
   host = this.role === 'host';
   display = this.role === 'live';
   player = this.role === 'play';
-  joinLink = location.origin + '/play/' + this.code;
+  origin = signal(location.origin);
+  joinLink = computed(() => this.origin() + '/play/' + this.code);
   local = ['localhost', '127.0.0.1'].includes(location.hostname);
   key = 'quiz-' + this.code;
   secret = this.route.fragment || '';
-  liveLink = computed(() => location.origin + '/live/' + this.code + '#' + this.g()?.display);
+  liveLink = computed(() => this.origin() + '/live/' + this.code + '#' + this.g()?.display);
   qr = signal('');
   id = signal('');
   g = signal<State | undefined>(undefined);
@@ -90,9 +91,6 @@ export class Room implements OnDestroy {
   retry?: ReturnType<typeof setTimeout>;
   stopped = false;
   constructor() {
-    if (!this.player) {
-      QRCode.toDataURL(this.joinLink, { margin: 2, width: 320 }).then((url) => this.qr.set(url));
-    }
     if (!this.player || localStorage.getItem(this.key)) this.connect();
   }
   pieces = Array.from({ length: 50 }, (_, i) => i);
@@ -133,7 +131,7 @@ export class Room implements OnDestroy {
       );
     };
     ws.onmessage = (e) => {
-      const { state, event, error, id, key } = JSON.parse(e.data);
+      const { state, event, error, id, key, origin } = JSON.parse(e.data);
       this.joining.set(false);
       if (error) {
         this.error.set(t(...(messages[error] || messages['invalid'])));
@@ -149,6 +147,13 @@ export class Room implements OnDestroy {
       if (id) {
         this.id.set(id);
         localStorage.setItem(this.key, key);
+      }
+      if (state && !this.player && (!this.g() || this.origin() !== (origin || location.origin))) {
+        this.origin.set(origin || location.origin);
+        this.local = !origin && ['localhost', '127.0.0.1'].includes(location.hostname);
+        QRCode.toDataURL(this.joinLink(), { margin: 4, width: 320 }).then((url) =>
+          this.qr.set(url),
+        );
       }
       if (state) this.receive(state, event);
     };

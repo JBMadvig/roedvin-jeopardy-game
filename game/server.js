@@ -57,7 +57,7 @@ async function stream(req, res, code, secret, id, file) {
   const g = load(code);
   const asset = id + "/" + file;
   check(secret === g.display && currentFace(g)?.asset === asset);
-  const headers = { "XQuizBoard": g.board };
+  const headers = { XQuizBoard: g.board };
   if (req.headers.range) headers.range = req.headers.range;
   const source = await fetch(pb + "/api/files/assets/" + asset, {
     headers,
@@ -138,7 +138,11 @@ function broadcast(g, event) {
       continue;
     }
     if (!views.has(client.role)) views.set(client.role, view(g, client.role));
-    send(client, { state: views.get(client.role), event });
+    send(client, {
+      state: views.get(client.role),
+      event,
+      origin: process.env.QUIZ_ORIGIN,
+    });
   }
 }
 

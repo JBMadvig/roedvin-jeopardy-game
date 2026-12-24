@@ -1,0 +1,7 @@
+services:
+  web:
+    ports:
+      - "${QUIZ_IP:?Set QUIZ_IP to this computer's Wi-Fi IPv4 address}:8787:8787"
+  game:
+    environment:
+      QUIZ_ORIGIN: "http://${QUIZ_IP:?Set QUIZ_IP}:8787"

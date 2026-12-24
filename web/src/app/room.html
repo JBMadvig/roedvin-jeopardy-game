@@ -136,13 +136,13 @@
           <div class="stack">
             <h2>{{ t('Scan to join', 'Scan for at deltage') }}</h2>
             <h1>{{ code }}</h1>
-            <strong>{{ joinLink }}</strong>
+            <strong>{{ joinLink() }}</strong>
             @if (local) {
               <p>
                 {{
                   t(
-                    'For phones, open the host page at the Wi-Fi address.',
-                    'Åbn værtssiden på wi-fi-adressen for at bruge telefoner.'
+                    'Start Wi-Fi mode with ./scripts/wifi.sh to invite phones.',
+                    'Start wi-fi med ./scripts/wifi.sh for at invitere telefoner.'
                   )
                 }}
               </p>
@@ -154,7 +154,7 @@
                   >{{ t('Limit', 'Maks.') }}<input type="number" [formField]="f.limit"
                 /></label>
                 <button class="btn" (click)="invite(true)">{{ t('Apply', 'Anvend') }}</button>
-                <button class="btn blue" (click)="copy(joinLink)">
+                <button class="btn blue" (click)="copy(joinLink())">
                   {{ t('Copy link', 'Kopiér link') }}
                 </button>
               </div>
