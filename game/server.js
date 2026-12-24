@@ -1,3 +1,4 @@
+import { tvPairing } from "./tv.js";
 import { wifiController } from "./wifi.js";
 import { createServer } from "node:http";
 import { checkUploads, readiness } from "./readiness.js";
@@ -141,17 +142,16 @@ function send(client, data) {
   if (client.readyState === 1) client.send(JSON.stringify(data));
 }
 
+const tv = tvPairing(send);
 const wifi = wifiController(sockets.clients, send);
 
 function broadcast(g, event) {
   const online = new Set();
+  let screens = 0;
   for (const client of sockets.clients) {
-    if (
-      client.code === g.code &&
-      client.role === "player" &&
-      client.readyState === 1
-    )
-      online.add(client.id);
+    if (client.code !== g.code || client.readyState !== 1) continue;
+    if (client.role === "player") online.add(client.id);
+    if (client.role === "display") screens++;
   }
   const views = new Map();
   for (const client of sockets.clients) {
@@ -166,9 +166,11 @@ function broadcast(g, event) {
     }
     if (!views.has(client.role)) {
       const state = view(g, client.role);
-      if (client.role === "host")
+      if (client.role === "host") {
+        state.screens = screens;
         for (const p of state.players)
           p.online = g.rehearsal || online.has(p.id);
+      }
       views.set(client.role, state);
     }
     send(client, {
@@ -186,7 +188,11 @@ function reportCheck(test) {
 }
 async function connect(client, m) {
   if (client.guest)
-    check(["player", "display", "probe"].includes(m.role), "closed");
+    check(["player", "display", "probe", "tv"].includes(m.role), "closed");
+  if (m.role === "tv") {
+    check(tv.wait(client), "full");
+    return;
+  }
   if (m.role === "setup") {
     check(typeof m.board === "string" && /^[a-z0-9]{15}$/.test(m.board));
     const owner = await account(m.token);
@@ -251,14 +257,18 @@ sockets.on("connection", (client, req) => {
       test.probes.delete(client);
       reportCheck(test);
     }
-    if (client.role === "player" && db.isOpen && read.get(client.code))
+    if (
+      ["player", "display"].includes(client.role) &&
+      db.isOpen &&
+      (rehearsals.has(client.code) || read.get(client.code))
+    )
       broadcast(load(client.code));
   });
   let connecting = false;
   client.on("message", async (data) => {
     try {
       const m = JSON.parse(data);
-      if (connecting || wifi.handle(client, m)) return;
+      if (connecting || client.role === "tv" || wifi.handle(client, m)) return;
       if (client.test) {
         const test = client.test;
         if (
@@ -284,6 +294,22 @@ sockets.on("connection", (client, req) => {
       }
       // No await between receiving a command, deciding it and durably committing it.
       const g = load(client.code);
+      if (client.role === "host" && m.type === "pairTV") {
+        if (tv.pair(client, g, m.pin)) broadcast(g);
+        return;
+      }
+      if (client.role === "host" && m.type === "disconnectTV") {
+        // Revoke both the reconnect credential and access to current media.
+        g.display = randomUUID();
+        save(g);
+        for (const screen of sockets.clients) {
+          if (screen.role !== "display" || screen.code !== g.code) continue;
+          send(screen, { tvDisconnected: true });
+          screen.close();
+        }
+        broadcast(g);
+        return;
+      }
       if (client.role === "host") host(g, m);
       else if (
         client.role !== "player" ||
