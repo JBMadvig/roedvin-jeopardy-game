@@ -1,0 +1,45 @@
+# Run a question and score it
+
+**Start** in [a running game](host.md) on the host screen with invitations closed. Identify the requested category and row. Check the TV and [players](player.md) when those views are available.
+
+## Select and present
+
+1. Match the category heading and row on the host grid. Points can repeat. For automation, count `.board .heading` elements for the column count and use row-major `.board button.tile` order, including disabled cells.
+2. Click the intended value. A dash is unavailable. A **↻** marks a played card and triggers a confirmation to reopen it. Earlier scores remain in place.
+3. Verify that host and TV show the same question. The **Host only / Kun vært** answer belongs on the private screen. Use **Preview media / Se medie** there to inspect answer media privately.
+4. For audio or video, use **Play / Afspil**, **Pause** or **Replay / Afspil igen**. For a seek, fill **Seconds / Sekunder** with the absolute position and click **Seek / Spol**. Verify playback on the TV. The host preview is muted.
+5. Check **Buzzers open / Buzzere åbne**. If the board uses manual opening, choose **Unlock / Lås op** at the requested time. **Lock / Lås** suspends buzzing. Unlocking while someone holds the turn releases it without scoring.
+
+## Host controls
+
+- On the board, **Random category / Tilfældig kategori** highlights a category with unplayed cards on the host and TV. **Random question / Tilfældigt spørgsmål** opens a remaining card in the highlighted category, or anywhere if none is highlighted. **Clear pick / Ryd valg** removes the highlight. Manual selection stays available.
+- **Answer timer / Svartid** defaults to **Off / Fra**. Set it before someone wins the buzzer. All screens count down after the winning buzz. Expiry leaves the host in charge of the answer.
+- **Pause game / Sæt på pause** freezes buzzing, the answer timer and playback. Check the pause screen on every device. **Resume game / Fortsæt spil** restores the turn, remaining time and playback. Close invitations before pausing.
+- Keep **Host notes / Værtsnoter** private during a question. Use **Shortcuts / Genveje** to show the keys. Shortcuts ignore repeated key events, modified shortcuts, open invitations and typing in fields.
+
+| Keys | Actions |
+| --- | --- |
+| P, R | Pause or resume, random question |
+| B, M | Toggle buzzers, play or pause timed media |
+| C, W | Correct, wrong |
+| A, S, N | Reveal answer, skip, continue |
+| U | Undo scoring |
+
+## Resolve the turn
+
+Wait for the named responder before awarding points. Check the host and TV agree on who buzzed first. Use the requested decision.
+
+| Host action | Expected result |
+| --- | --- |
+| **Wrong / Forkert** | Eligible players can buzz again. The board settings determine whether the responder loses the card value or can retry. |
+| **Correct / Rigtigt** | The responder gains the card value. The TV reveals the answer. Verify the score before **Continue / Fortsæt**. |
+| **Reveal answer / Vis svar** | The TV reveals the answer without awarding points. Choose **Continue / Fortsæt** to return to the grid. |
+| **Skip / Spring over** | The grid returns immediately. The card is marked played without an award. |
+| **Adjust points / Juster point** | In the intended player's row, choose **±** and enter a signed change such as `-50`. Verify the new total. |
+| **Undo score / Fortryd point** | Reverses the last available scoring decision. An adjudication can restore the earlier question and responder. A manual correction changes only the score. Check the turn and totals before continuing. |
+
+## Finish
+
+**All cards played! / Alle kort er spillet!** signals that the grid is exhausted. The host still controls when to finish. To finalize, select **End game / Afslut spil** and confirm the browser prompt. This also works early and ends the session permanently.
+
+Verify **Final scores / Slutresultat** across screens, highest score first with equal scores sharing a rank. Choose **Back to boards / Tilbage til spil** on the host to leave the results. Present the board again only for a new session.

@@ -14,23 +14,31 @@ Open [localhost:8787](http://localhost:8787). Choose **Host a quiz → New here?
 
 ## Play over Wi-Fi
 
-Connect the laptop, TV and phones to the same trusted Wi-Fi. On a Mac run this once at the venue and again if the Wi-Fi address changes:
+On a Mac with Node 24.2+ and Docker Desktop running, double-click [Install Wi-Fi.command](Install%20Wi-Fi.command) in Finder once. It builds the local app, installs a helper for your macOS user and starts with sharing off. Use the same installer to update the helper or repair it after changing Node installations. Installing restarts services, so do this before hosting.
 
-```sh
-./scripts/wifi.sh
-```
+1. Connect the Mac, phones and TV to the same trusted private Wi-Fi. On [localhost](http://localhost:8787) choose **Present → Phone & TV check → Share over Wi-Fi**. The spinner changes to a green check when the guest page responds locally.
+2. Scan the QR below the switch and send a test buzz. This verifies the actual network path. Keep the laptop awake. Client isolation or a firewall blocking incoming TCP 8789 can prevent access. Follow your workplace network policy.
+3. Choose **Present → Invite** to show the separate player QR. The host can also change sharing from the room toolbar. **Turn it off when done**. The switch affects all rooms on this Mac and disconnects guest devices when turned off. Leaving setup ends the device check but keeps sharing available for the game.
 
-This keeps localhost for hosting and adds the laptop’s Wi-Fi address for TV and player links. To select the address yourself, use `QUIZ_IP=192.168.1.25 ./scripts/wifi.sh` with your own address. Keep the laptop awake. Allow inbound TCP 8787 on the private network. Guest networks that isolate clients will prevent phones reaching the game.
+**Local sharing uses unencrypted HTTP.** The [helper](wifi/helper.mjs) listens on the private Wi-Fi IPv4 address on port 8789 only while sharing. It allows same-subnet clients to reach the guest site through a separate loopback port (18787). Login, board APIs and host controls stay on localhost:8787. Sharing shuts down after eight hours, on detected network changes, after an extended sleep or on loss of the local game connection. Check the network before enabling it again. Uploaded media, fonts, sound effects and QR generation work locally. External links and YouTube require internet access.
 
-Local mode uses **unencrypted HTTP** to avoid certificate prompts on guests’ phones. Log in on localhost. Use public HTTPS mode on untrusted networks. Run `docker compose up -d` to return to localhost only. Build and test before leaving home. Uploaded media, fonts, sound effects and QR generation work locally. External links and YouTube require internet access.
+The installer registers `dk.roedvin.quiz.wifi` under `~/Library/LaunchAgents` and copies the helper and a private key into `~/Library/Application Support/Roedvin Quiz/WiFi`. It also creates a matching gitignored `.wifi.env` for the game service. Keep these keys and Docker configuration output private. The user agent starts at login, connects only to the local game for commands and needs no administrator privileges or Docker socket. Double-click [Remove Wi-Fi.command](Remove%20Wi-Fi.command) to unload it, delete these files and refresh the game service. Board and game volumes are preserved.
 
-1. Choose **New board**. Set categories, rows and columns. Drag category handles to move columns or drag one card onto another to swap them. The editor supports 1–12 rows and columns.
-2. Click a card. Give each side text, one media item or both. **Apply card** updates the draft. **Save** persists the board. A point override of 0 uses the row value. Empty questions are unavailable.
-3. **Settings** controls typeface, size, scoring, retries, buzzer opening and sharing. Public boards appear under **Community** for other signed-in creators. They can read answers and present a fresh session. Only the owner can edit or delete.
-4. **Present** creates a fresh session. Use **Live board** on a second screen or copy the TV link to another device. Keep the host tab private. Anyone with the TV link can watch. Click the TV’s fullscreen or sound control before play to allow audio.
-5. **Invite** shows the QR code, link and six-digit game code. Adjust the player limit (1–100) and select **Apply**. **Start game** closes invitations. Reopen them for late arrivals.
-6. Select a card. Players answer out loud. The first valid buzz received by the server wins. Network delays can affect arrival order. By default a wrong answer costs nothing and locks that player out for that card. Correct awards points and flips the card. The host can also unlock, reveal, skip, adjust scores, undo the last scoring decision and reopen a used card. Reopening retains earlier scores.
-7. Choose **End game** to show the final ranking. Ties share a rank. Play again by presenting the board anew.
+**Legacy mode** — `./scripts/wifi.sh` (or `QUIZ_IP=192.168.1.25 ./scripts/wifi.sh`) publishes the entire app including registration to the selected address on port 8787 and disables the switch. Use `docker compose up -d` to restore the default local bindings. Public HTTPS deployment also disables local controls.
+
+## Game night
+
+Use **Present** before the event to check missing answers, files and internet dependencies. In Wi-Fi mode, scan the setup QR to verify a connection without joining. An owner or permitted creator can download a ZIP backup. Run the [physical playtest](docs/click-paths/setup.md#physical-playtest-for-another-day) with the actual phones and TV.
+
+**Rehearse** opens a practice board with synthetic players. Jump to any question, simulate a buzz and use real scoring and playback controls. Reset the practice session anytime. It stays in memory, separate from saved games. The host can see card notes during play. Notes are included in exports and copies.
+
+**Shortcuts** lists host keys. Use **P** to pause or resume and **R** to open a random remaining question. **Answer timer** starts after a winning buzz. It defaults to off and leaves scoring to the host when time runs out. See [running a round](docs/click-paths/round.md).
+
+## Bring your own questions
+
+Use **Import** on My boards to try the [JSON example](docs/api/examples/import.json) or [CSV example](docs/api/examples/import.csv). Preview a file or pasted JSON and choose a new private board or append to an existing one. **Generate with AI** builds a prompt to copy to your chosen AI. Include exact media filenames to match your local files on import.
+
+Use **Duplicate** for an independent private copy or **Export** for JSON, CSV or ZIP. Only ZIP includes referenced uploads. **Trending templates** shows shared boards whose creators allow copies, ordered by recent positive ratings. See the [walkthrough](docs/click-paths/transfer.md) and [format and limits](docs/api/import-export.md).
 
 ## Media
 
@@ -42,7 +50,7 @@ Clip times are in seconds. End 0 means the end of the file. The host controls pl
 
 Use **Resume** on the board to continue a session. Phones reconnect in the same browser on the same origin. Clearing browser data loses that player’s key. The host can remove a player and invite them again. A session snapshots the board layout and questions when created. Uploaded files still belong to the board, so deleting the board removes its media.
 
-Docker volumes `pb_data` (accounts, boards, uploads), `games` (live SQLite snapshots) and `caddy_data` (certificates) survive restarts. Stop the stack before backing up these volumes. **Do not run `docker compose down -v` on your game** unless you intend to erase them. Finished games leave the resume list immediately and are pruned on a subsequent room listing after 24 hours.
+Docker volumes `pb_data` (accounts, boards, ratings, uploads), `games` (live SQLite snapshots) and `caddy_data` (certificates) survive restarts. Stop the stack before backing up these volumes. **Do not run `docker compose down -v` on your game** unless you intend to erase them. Finished games leave the resume list immediately and are pruned on a subsequent room listing after 24 hours.
 
 ## Public hosting
 
@@ -54,7 +62,7 @@ QUIZ_DOMAIN=quiz.example.org docker compose -f compose.yaml -f compose.public.ya
 
 ## Checks
 
-Use Node 24, npm and Google Chrome. The browser test creates a temporary Compose project on localhost:8788, restarts its game service and removes its own volumes.
+Use Node 24, npm and Google Chrome. The browser test creates a temporary Compose project on localhost:8788, exercises the helper with a simulated network on loopback ports 8789 and 18788, restarts its game service and removes its own volumes.
 
 ```sh
 (cd game && npm ci && npm test)
