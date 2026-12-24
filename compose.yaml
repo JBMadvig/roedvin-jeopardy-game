@@ -6,6 +6,11 @@ services:
       - pb_data:/pb/pb_data
   game:
     build: ./game
+    env_file:
+      - path: ./.wifi.env
+        required: false
+    environment:
+      QUIZ_BIND: "${QUIZ_BIND:-127.0.0.1}"
     restart: unless-stopped
     volumes:
       - games:/data
@@ -16,6 +21,7 @@ services:
     depends_on: [pb, game]
     ports:
       - "${QUIZ_BIND:-127.0.0.1}:8787:8787"
+      - "127.0.0.1:18787:8789"
     volumes:
       - caddy_data:/data
 volumes:

@@ -1,3 +1,4 @@
+import { wifiController } from "./wifi.js";
 import { createServer } from "node:http";
 import { checkUploads, readiness } from "./readiness.js";
 import { randomInt, randomUUID } from "node:crypto";
@@ -140,6 +141,8 @@ function send(client, data) {
   if (client.readyState === 1) client.send(JSON.stringify(data));
 }
 
+const wifi = wifiController(sockets.clients, send);
+
 function broadcast(g, event) {
   const online = new Set();
   for (const client of sockets.clients) {
@@ -171,7 +174,7 @@ function broadcast(g, event) {
     send(client, {
       state: views.get(client.role),
       event,
-      origin: process.env.QUIZ_ORIGIN,
+      ...wifi.info(client),
     });
   }
 }
@@ -182,6 +185,8 @@ function reportCheck(test) {
   send(test.host, { devices: test.probes.size, pulses: test.pulses });
 }
 async function connect(client, m) {
+  if (client.guest)
+    check(["player", "display", "probe"].includes(m.role), "closed");
   if (m.role === "setup") {
     check(typeof m.board === "string" && /^[a-z0-9]{15}$/.test(m.board));
     const owner = await account(m.token);
@@ -195,7 +200,7 @@ async function connect(client, m) {
     send(client, {
       report: readiness(board, owner, unavailable),
       key,
-      origin: process.env.QUIZ_ORIGIN,
+      ...wifi.info(client),
     });
     return;
   }
@@ -228,6 +233,7 @@ async function connect(client, m) {
 }
 
 sockets.on("connection", (client, req) => {
+  wifi.register(client, req);
   client.alive = true;
   client.on("pong", () => (client.alive = true));
   client.on("error", () => client.terminate());
@@ -252,7 +258,7 @@ sockets.on("connection", (client, req) => {
   client.on("message", async (data) => {
     try {
       const m = JSON.parse(data);
-      if (connecting) return;
+      if (connecting || wifi.handle(client, m)) return;
       if (client.test) {
         const test = client.test;
         if (

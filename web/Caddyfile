@@ -33,3 +33,38 @@
   file_server
  }
 }
+
+# Only the local relay forwards Wi-Fi clients to this guest listener.
+:8789 {
+ import quiz_headers
+ header X-Quiz-Guest 1
+ @socket path /game/socket
+ handle @socket {
+  reverse_proxy game:3000 {
+   header_up X-Quiz-Guest 1
+   header_up -Authorization
+  }
+ }
+ @clip {
+  method GET HEAD
+  path /game/media/*
+ }
+ handle @clip {
+  reverse_proxy game:3000 {
+   header_up X-Quiz-Guest 1
+   header_up -Authorization
+  }
+ }
+ @guest {
+  method GET HEAD
+  path_regexp guest ^/(check|play/[0-9]{6}|live/[0-9]{6}|bolt[.]svg|buzzer[.]svg|(main|chunk)-[a-zA-Z0-9_-]+[.]js|styles-[a-zA-Z0-9_-]+[.]css|media/[a-zA-Z0-9_.-]+[.]woff2?|fx/[a-z]+[.]wav)?$
+ }
+ handle @guest {
+  root * /srv
+  try_files {path} /index.html
+  file_server
+ }
+ handle {
+  respond 404
+ }
+}
