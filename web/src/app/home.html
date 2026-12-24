@@ -1,0 +1,57 @@
+<main class="landing">
+  <section class="hero">
+    <h1>
+      {{ t('Ready to', 'Klar til') }}<br /><span>{{ t('buzz?', 'quiz?') }}</span>
+    </h1>
+    <img src="/buzzer.svg" alt="" />
+  </section>
+  <section class="ticket box">
+    <div class="row justify-between ticket-top">
+      <strong>{{
+        login ? t('Host access', 'Værtsadgang') : t('Player pass', 'Spillerpas')
+      }}</strong>
+      <div class="barcode"></div>
+    </div>
+    <form class="stack" (submit)="$event.preventDefault(); enter()">
+      @if (login) {
+        <h2>{{ register() ? t('Create account', 'Opret konto') : t('Log in', 'Log ind') }}</h2>
+        <label>E-mail<input type="email" autocomplete="email" [formField]="f.email" /></label>
+        <label
+          >{{ t('Password', 'Adgangskode')
+          }}<input
+            type="password"
+            [attr.autocomplete]="register() ? 'new-password' : 'current-password'"
+            [formField]="f.password"
+            [placeholder]="t('At least 8 characters', 'Mindst 8 tegn')"
+        /></label>
+        <button class="btn lime big" [disabled]="busy()">
+          {{ register() ? t('Sign up', 'Opret konto') : t('Log in', 'Log ind') }} →
+        </button>
+        <button type="button" class="plain" (click)="register.set(!register()); error.set('')">
+          {{
+            register()
+              ? t('Already registered? Log in', 'Har du en konto? Log ind')
+              : t('New here? Create an account', 'Ny her? Opret en konto')
+          }}
+        </button>
+      } @else {
+        <h2>{{ t('Join a game', 'Deltag i spil') }}</h2>
+        <p>{{ t('Enter the game code on the big screen.', 'Indtast koden fra storskærmen.') }}</p>
+        <input
+          class="pin"
+          inputmode="numeric"
+          [attr.aria-label]="t('Game code', 'Spilkode')"
+          placeholder="000000"
+          [formField]="f.code"
+        />
+        <button class="btn lime big">{{ t('Let’s play', 'Spil med') }} <span>→</span></button>
+        <a class="plain text-center" [routerLink]="user() ? '/boards' : '/login'"
+          >{{ t('Hosting tonight?', 'Er du vært?') }} {{ t('Go to boards', 'Se dine spil') }} ↗</a
+        >
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }}</p>
+      }
+    </form>
+  </section>
+</main>

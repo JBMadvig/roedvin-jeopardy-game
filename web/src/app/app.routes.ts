@@ -1,3 +1,27 @@
-import { Routes } from '@angular/router';
+import { Routes, Router } from '@angular/router';
+import { inject } from '@angular/core';
+import { Home } from './home';
+import { user } from './common';
 
-export const routes: Routes = [];
+const auth = () => (user() ? true : inject(Router).parseUrl('/login'));
+export const routes: Routes = [
+  { path: '', component: Home },
+  { path: 'login', component: Home },
+  {
+    path: 'boards',
+    canActivate: [auth],
+    loadComponent: () => import('./library').then((m) => m.Library),
+  },
+  {
+    path: 'edit/:id',
+    canActivate: [auth],
+    loadComponent: () => import('./editor').then((m) => m.Editor),
+  },
+  ...['host', 'live', 'play'].map((role) => ({
+    path: role + '/:code',
+    data: { role },
+    canActivate: role === 'host' ? [auth] : [],
+    loadComponent: () => import('./room').then((m) => m.Room),
+  })),
+  { path: '**', redirectTo: '' },
+];

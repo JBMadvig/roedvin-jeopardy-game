@@ -1,1 +1,19 @@
+<header class="top">
+  <a class="brand" routerLink="/"><img src="/bolt.svg" alt="" />Rødvin Quiz</a>
+  <nav class="row">
+    <button
+      class="lang"
+      (click)="toggle()"
+      [attr.aria-label]="t('Switch to Danish', 'Skift til engelsk')"
+    >
+      <b [class.on]="!da()">EN</b><b [class.on]="da()">DA</b>
+    </button>
+    @if (user()) {
+      <a class="btn lime" routerLink="/boards">{{ t('My boards', 'Mine spil') }}</a>
+      <button class="plain" (click)="logout()">{{ t('Log out', 'Log ud') }}</button>
+    } @else {
+      <a class="btn black" routerLink="/login">{{ t('Host a quiz', 'Vær quizvært') }} ↗</a>
+    }
+  </nav>
+</header>
 <router-outlet />

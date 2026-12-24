@@ -1,10 +1,23 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, effect } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
+import { da, pb, t, user } from './common';
 
-@Component({
-  imports: [RouterOutlet],
-  selector: 'app-root',
-  templateUrl: './app.html',
-})
+@Component({ selector: 'app-root', imports: [RouterOutlet, RouterLink], templateUrl: './app.html' })
 export class App {
+  da = da;
+  t = t;
+  user = user;
+  constructor() {
+    effect(() => {
+      document.documentElement.lang = da() ? 'da' : 'en';
+      localStorage.setItem('language', document.documentElement.lang);
+    });
+  }
+  toggle() {
+    da.update((v) => !v);
+  }
+  logout() {
+    pb.authStore.clear();
+    location.assign('/');
+  }
 }
