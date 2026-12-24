@@ -1,0 +1,121 @@
+<button
+  type="button"
+  class="btn"
+  [class.blue]="!screens()"
+  [class.lime]="screens()"
+  (click)="open()"
+  aria-haspopup="dialog"
+>
+  <svg
+    width="23"
+    height="23"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2.3"
+    aria-hidden="true"
+  >
+    <rect x="2" y="3" width="20" height="14" rx="2" />
+    <path d="M12 17v4M6 21h12" />
+  </svg>
+  @if (screens()) {
+    ✓ {{ t('TV connected', 'TV tilsluttet') }}
+    @if (screens() > 1) {
+      ({{ screens() }})
+    }
+  } @else {
+    {{ t('Connect TV', 'Tilslut TV') }}
+  }
+</button>
+<dialog #dialog class="box" aria-labelledby="tv-title">
+  <div class="stack">
+    <div class="row justify-between">
+      <h2 id="tv-title">{{ t('Connect TV', 'Tilslut TV') }}</h2>
+      <button
+        type="button"
+        class="btn"
+        (click)="dialog.close()"
+        [attr.aria-label]="t('Close', 'Luk')"
+      >
+        ✕
+      </button>
+    </div>
+    @if (screens()) {
+      <div class="row justify-between status lime">
+        <b>✓ {{ t('TV connected', 'TV tilsluttet') }} ({{ screens() }})</b>
+        <button type="button" class="plain" (click)="disconnect.emit(); dialog.close()">
+          {{ screens() === 1 ? t('Disconnect', 'Afbryd') : t('Disconnect all', 'Afbryd alle') }}
+        </button>
+      </div>
+    }
+    <section class="stack">
+      <h3>Smart TV</h3>
+      @if (local()) {
+        <p>
+          {{
+            t(
+              'Turn on Wi-Fi sharing to connect a TV on the same network.',
+              'Slå wi-fi-deling til for at tilslutte et TV på samme netværk.'
+            )
+          }}
+        </p>
+      } @else {
+        <div>
+          <p>
+            {{ t('Open this address in the TV browser.', 'Åbn denne adresse i TV’ets browser.') }}
+          </p>
+          <strong class="url yellow">{{ address() }}/tv</strong>
+        </div>
+      }
+      <form class="row" (submit)="$event.preventDefault(); submit()">
+        <label
+          >{{ t('4-digit TV code', '4-cifret TV-kode') }}
+          <input
+            [formField]="field"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            placeholder="0000"
+          />
+        </label>
+        <button class="btn lime" [disabled]="pending() || !pin() || field().invalid()">
+          {{ pending() ? t('Connecting…', 'Tilslutter…') : t('Connect', 'Tilslut') }}
+        </button>
+      </form>
+      @if (error()) {
+        <p role="alert">
+          {{
+            error() === 'limited'
+              ? t(
+                  'Too many attempts. Try again in a minute.',
+                  'For mange forsøg. Prøv igen om et minut.'
+                )
+              : t(
+                  'Code not found or expired. Enter the code currently on the TV.',
+                  'Koden er forkert eller udløbet. Indtast den kode, TV’et viser nu.'
+                )
+          }}
+        </p>
+      }
+    </section>
+    <section class="stack">
+      <h3>HDMI / AirPlay</h3>
+      <p>
+        {{
+          t(
+            'Open a new tab and move it to the big screen.',
+            'Åbn en ny fane, og flyt den til storskærmen.'
+          )
+        }}
+      </p>
+      <a
+        class="btn blue"
+        [href]="liveLink()"
+        target="_blank"
+        rel="noopener"
+        (click)="dialog.close()"
+        >{{ t('Open live board', 'Åbn storskærm') }} ↗</a
+      >
+    </section>
+  </div>
+</dialog>

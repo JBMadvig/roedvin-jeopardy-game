@@ -57,7 +57,7 @@
  }
  @guest {
   method GET HEAD
-  path_regexp guest ^/(check|play/[0-9]{6}|live/[0-9]{6}|bolt[.]svg|buzzer[.]svg|(main|chunk)-[a-zA-Z0-9_-]+[.]js|styles-[a-zA-Z0-9_-]+[.]css|media/[a-zA-Z0-9_.-]+[.]woff2?|fx/[a-z]+[.]wav)?$
+  path_regexp guest ^/(tv|check|play/[0-9]{6}|live/[0-9]{6}|bolt[.]svg|buzzer[.]svg|(main|chunk)-[a-zA-Z0-9_-]+[.]js|styles-[a-zA-Z0-9_-]+[.]css|media/[a-zA-Z0-9_.-]+[.]woff2?|fx/[a-z]+[.]wav)?$
  }
  handle @guest {
   root * /srv

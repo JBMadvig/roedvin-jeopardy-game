@@ -1,0 +1,19 @@
+<section class="stack text-center">
+  <h1>{{ t('Connect TV', 'Tilslut TV') }}</h1>
+  <p>
+    {{
+      t(
+        'On the host screen, select Connect TV and enter this code.',
+        'Vælg Tilslut TV på værtsskærmen, og indtast denne kode.'
+      )
+    }}
+  </p>
+  <div class="digits" role="status" aria-atomic="true" [attr.aria-label]="t('TV code', 'TV-kode')">
+    @for (digit of digits(); track $index) {
+      <b class="box display">{{ digit }}</b>
+    }
+  </div>
+  <p class="hint">
+    {{ t('The code changes every two minutes.', 'Koden skifter hvert andet minut.') }}
+  </p>
+</section>

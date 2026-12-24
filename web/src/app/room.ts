@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormField, form } from '@angular/forms/signals';
 import QRCode from 'qrcode';
@@ -6,6 +6,8 @@ import { avatars, da, gameSocket, pb, t } from './common';
 import { Side } from './board';
 import { Face } from './face';
 import { WifiStatus, WifiSwitch } from './wifi-switch';
+import { TvCode } from './tv-code';
+import { TvConnect } from './tv-connect';
 import { Playback } from './media';
 
 interface Player {
@@ -32,6 +34,7 @@ interface State {
   blocked: string[];
   epoch: number;
   display: string;
+  screens: number;
   preview?: string;
   players: Player[];
   winner: string;
@@ -62,7 +65,7 @@ const messages: Record<string, [string, string]> = {
 
 @Component({
   selector: 'app-room',
-  imports: [RouterLink, FormField, Face, WifiSwitch],
+  imports: [RouterLink, FormField, Face, WifiSwitch, TvCode, TvConnect],
   templateUrl: './room.html',
   host: { '(window:keydown)': 'shortcut($event)' },
 })
@@ -72,7 +75,10 @@ export class Room implements OnDestroy {
   avatars = avatars;
   route = inject(ActivatedRoute).snapshot;
   role = this.route.data['role'];
-  code = this.route.paramMap.get('code')!;
+  code = this.route.paramMap.get('code') || '';
+  pairingPage = this.route.routeConfig?.path === 'tv';
+  tvPin = signal('');
+  tvDialog = viewChild(TvConnect);
   host = this.role === 'host';
   display = this.role === 'live';
   player = this.role === 'play';
@@ -82,7 +88,7 @@ export class Room implements OnDestroy {
   local = ['localhost', '127.0.0.1'].includes(location.hostname);
   key = 'quiz-' + this.code;
   secret = this.route.fragment || '';
-  liveLink = computed(() => this.origin() + '/live/' + this.code + '#' + this.g()?.display);
+  liveLink = computed(() => location.origin + '/live/' + this.code + '#' + this.g()?.display);
   qr = signal('');
   id = signal('');
   g = signal<State | undefined>(undefined);
@@ -107,6 +113,12 @@ export class Room implements OnDestroy {
   retry?: ReturnType<typeof setTimeout>;
   stopped = false;
   constructor() {
+    if (this.pairingPage) {
+      const session = sessionStorage.getItem('quiz-tv');
+      if (session && /^\d{6}#[a-f0-9-]{36}$/.test(session)) {
+        [this.code, this.secret] = session.split('#');
+      }
+    }
     if (!this.player || localStorage.getItem(this.key)) this.connect();
   }
   pieces = Array.from({ length: 50 }, (_, i) => i);
@@ -128,6 +140,10 @@ export class Room implements OnDestroy {
     this.joining.set(true);
     const ws = (this.socket = gameSocket());
     ws.onopen = () => {
+      if (this.pairingPage && !this.secret) {
+        ws.send(JSON.stringify({ role: 'tv' }));
+        return;
+      }
       const token = this.host
         ? pb.authStore.token
         : this.display
@@ -145,7 +161,27 @@ export class Room implements OnDestroy {
       );
     };
     ws.onmessage = (e) => {
-      const { state, event, error, id, key, origin, wifi, network } = JSON.parse(e.data);
+      const data = JSON.parse(e.data);
+      const { state, event, error, id, key, origin, wifi, network } = data;
+      if (data.tvResult) {
+        this.tvDialog()?.result(data.tvResult);
+        return;
+      }
+      if (data.tvPin) {
+        this.tvPin.set(data.tvPin);
+        return;
+      }
+      if (data.paired) {
+        this.code = data.paired.code;
+        this.secret = data.paired.token;
+        sessionStorage.setItem('quiz-tv', this.code + '#' + this.secret);
+        this.tvPin.set('');
+        return;
+      }
+      if (data.tvDisconnected || (this.pairingPage && this.secret && error === 'missing')) {
+        this.newTvCode();
+        return;
+      }
       this.joining.set(false);
       if (error) {
         this.error.set(t(...(messages[error] || messages['invalid'])));
@@ -177,6 +213,7 @@ export class Room implements OnDestroy {
       if (state) this.receive(state, event);
     };
     ws.onclose = () => {
+      this.tvPin.set('');
       this.joining.set(false);
       this.connected.set(false);
       if (!this.stopped) this.retry = setTimeout(() => this.connect(), 1200);
@@ -282,6 +319,11 @@ export class Room implements OnDestroy {
       playing,
       position: position ?? p.position + (p.playing ? (Date.now() - p.at) / 1000 : 0),
     });
+  }
+  newTvCode() {
+    this.stopped = true;
+    sessionStorage.removeItem('quiz-tv');
+    location.replace('/tv');
   }
   fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();

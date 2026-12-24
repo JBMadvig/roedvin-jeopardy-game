@@ -17,6 +17,11 @@ export const routes: Routes = [
     canActivate: [auth],
     loadComponent: () => import('./setup').then((m) => m.Setup),
   },
+  {
+    path: 'tv',
+    data: { role: 'live' },
+    loadComponent: () => import('./room').then((m) => m.Room),
+  },
   { path: 'check', loadComponent: () => import('./device-check').then((m) => m.DeviceCheck) },
   {
     path: 'edit/:id',

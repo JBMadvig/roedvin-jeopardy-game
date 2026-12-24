@@ -1,0 +1,29 @@
+section {
+  min-height: 75dvh;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(1rem, 2.4vw, 2rem);
+}
+.digits {
+  display: flex;
+  gap: 2vw;
+  margin: 3vh 0;
+}
+.digits b {
+  font-size: min(14vw, 24vh);
+  padding: 0.15em 0;
+  width: 1.3em;
+  background: var(--yellow);
+}
+.digits b:nth-child(2) {
+  background: var(--blue);
+}
+.digits b:nth-child(3) {
+  background: var(--pink);
+}
+.digits b:nth-child(4) {
+  background: var(--lime);
+}
+.hint {
+  font-size: 0.8em;
+}

@@ -14,16 +14,23 @@
             (toggleWifi)="send('wifi', { enabled: $event })"
           />
         }
-        @if (g()) {
-          <a class="btn blue" [href]="liveLink()" target="_blank" rel="noopener"
-            >{{ t('Live board', 'Storskærm') }} ↗</a
-          >
-          <button class="plain" (click)="copy(liveLink())">
-            {{ t('Copy TV link', 'Kopiér TV-link') }}
-          </button>
+        @if (connected() && g(); as game) {
+          <app-tv-connect
+            [screens]="game.screens"
+            [address]="origin()"
+            [local]="local"
+            [liveLink]="liveLink()"
+            (pair)="send('pairTV', { pin: $event })"
+            (disconnect)="send('disconnectTV')"
+          />
         }
       }
       @if (display) {
+        @if (pairingPage && g()) {
+          <button type="button" class="plain" (click)="newTvCode()">
+            {{ t('New TV code', 'Ny TV-kode') }}
+          </button>
+        }
         <button class="btn" (click)="sound.set(!sound())">
           {{ sound() ? t('Sound on', 'Lyd til') : t('Enable sound', 'Slå lyd til') }}
         </button>
@@ -448,6 +455,8 @@
         }
       </footer>
     }
+  } @else if (tvPin()) {
+    <app-tv-code [pin]="tvPin()" />
   } @else if (player) {
     <form class="box stack join" (submit)="$event.preventDefault(); connect()">
       <h2>{{ t('Join game', 'Deltag') }} · {{ code }}</h2>
