@@ -1,0 +1,47 @@
+:host {
+  display: grid;
+  gap: 8px;
+}
+button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.track {
+  display: flex;
+  width: 52px;
+  padding: 3px;
+  border-radius: 20px;
+  background: var(--ink);
+}
+.track span {
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  background: white;
+  border-radius: 50%;
+  color: var(--ink);
+  transition: transform 150ms;
+}
+[aria-checked='true'] .track span {
+  transform: translateX(24px);
+}
+[aria-busy='true'] .track span {
+  margin: auto;
+  background: none;
+  border: 3px solid white;
+  border-top-color: transparent;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .track span {
+    animation: none;
+    transition: none;
+  }
+}

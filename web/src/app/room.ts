@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import { avatars, da, gameSocket, pb, t } from './common';
 import { Side } from './board';
 import { Face } from './face';
+import { WifiStatus, WifiSwitch } from './wifi-switch';
 import { Playback } from './media';
 
 interface Player {
@@ -61,7 +62,7 @@ const messages: Record<string, [string, string]> = {
 
 @Component({
   selector: 'app-room',
-  imports: [RouterLink, FormField, Face],
+  imports: [RouterLink, FormField, Face, WifiSwitch],
   templateUrl: './room.html',
   host: { '(window:keydown)': 'shortcut($event)' },
 })
@@ -75,6 +76,7 @@ export class Room implements OnDestroy {
   host = this.role === 'host';
   display = this.role === 'live';
   player = this.role === 'play';
+  wifi = signal<WifiStatus | undefined>(undefined);
   origin = signal(location.origin);
   joinLink = computed(() => this.origin() + '/play/' + this.code);
   local = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -143,7 +145,7 @@ export class Room implements OnDestroy {
       );
     };
     ws.onmessage = (e) => {
-      const { state, event, error, id, key, origin } = JSON.parse(e.data);
+      const { state, event, error, id, key, origin, wifi, network } = JSON.parse(e.data);
       this.joining.set(false);
       if (error) {
         this.error.set(t(...(messages[error] || messages['invalid'])));
@@ -160,12 +162,17 @@ export class Room implements OnDestroy {
         this.id.set(id);
         localStorage.setItem(this.key, key);
       }
-      if (state && !this.player && (!this.g() || this.origin() !== (origin || location.origin))) {
-        this.origin.set(origin || location.origin);
-        this.local = !origin && ['localhost', '127.0.0.1'].includes(location.hostname);
-        QRCode.toDataURL(this.joinLink(), { margin: 4, width: 320 }).then((url) =>
-          this.qr.set(url),
-        );
+      if ((state || network) && !this.player) {
+        this.wifi.set(wifi);
+        if (!this.g() || this.origin() !== (origin || location.origin)) {
+          this.origin.set(origin || location.origin);
+          this.local = !origin && ['localhost', '127.0.0.1'].includes(location.hostname);
+          this.qr.set('');
+          const link = this.joinLink();
+          QRCode.toDataURL(link, { margin: 4, width: 320 }).then((url) => {
+            if (link === this.joinLink()) this.qr.set(url);
+          });
+        }
       }
       if (state) this.receive(state, event);
     };

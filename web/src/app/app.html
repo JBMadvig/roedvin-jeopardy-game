@@ -8,10 +8,10 @@
     >
       <b [class.on]="!da()">EN</b><b [class.on]="da()">DA</b>
     </button>
-    @if (user()) {
+    @if (!guest && user()) {
       <a class="btn lime" routerLink="/boards">{{ t('My boards', 'Mine spil') }}</a>
       <button class="plain" (click)="logout()">{{ t('Log out', 'Log ud') }}</button>
-    } @else {
+    } @else if (!guest) {
       <a class="btn black" routerLink="/login">{{ t('Host a quiz', 'Vær quizvært') }} ↗</a>
     }
   </nav>

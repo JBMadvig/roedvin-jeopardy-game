@@ -7,6 +7,13 @@
     <div class="row">
       @if (host) {
         <a class="plain" routerLink="/boards">{{ t('Boards', 'Mine spil') }}</a>
+        @if (connected() && wifi(); as status) {
+          <app-wifi-switch
+            [wifi]="status"
+            [compact]="true"
+            (toggleWifi)="send('wifi', { enabled: $event })"
+          />
+        }
         @if (g()) {
           <a class="btn blue" [href]="liveLink()" target="_blank" rel="noopener"
             >{{ t('Live board', 'Storskærm') }} ↗</a

@@ -7,6 +7,7 @@ export class App {
   da = da;
   t = t;
   user = user;
+  guest = location.port === '8789';
   constructor() {
     effect(() => {
       document.documentElement.lang = da() ? 'da' : 'en';

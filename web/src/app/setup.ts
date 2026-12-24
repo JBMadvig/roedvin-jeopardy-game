@@ -3,6 +3,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import QRCode from 'qrcode';
 import { gameSocket, pb, present, t } from './common';
 import { exportBoard } from './board-files';
+import { WifiStatus, WifiSwitch } from './wifi-switch';
 
 interface Issue {
   index: number;
@@ -26,7 +27,7 @@ interface Report {
 
 @Component({
   selector: 'app-setup',
-  imports: [RouterLink],
+  imports: [RouterLink, WifiSwitch],
   styleUrl: './setup.css',
   templateUrl: './setup.html',
 })
@@ -35,6 +36,7 @@ export class Setup implements OnDestroy {
   id = inject(ActivatedRoute).snapshot.paramMap.get('id')!;
   report = signal<Report | null>(null);
   origin = signal(location.origin);
+  wifi = signal<WifiStatus | undefined>(undefined);
   local = computed(
     () =>
       this.origin() === location.origin &&
@@ -50,6 +52,9 @@ export class Setup implements OnDestroy {
   socket?: WebSocket;
   constructor() {
     this.connect();
+  }
+  share(enabled: boolean) {
+    this.socket?.send(JSON.stringify({ type: 'wifi', enabled }));
   }
   connect() {
     let key = '';
@@ -77,6 +82,7 @@ export class Setup implements OnDestroy {
           this.report.set(data.report);
           key = data.key;
         }
+        this.wifi.set(data.wifi);
         this.origin.set(data.origin || location.origin);
         const link = this.origin() + '/check#' + key;
         this.link.set(link);

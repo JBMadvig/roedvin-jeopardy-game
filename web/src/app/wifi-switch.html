@@ -1,0 +1,36 @@
+@let state = wifi().state;
+@let active = state === 'on';
+<button
+  type="button"
+  role="switch"
+  class="btn"
+  [class.lime]="active"
+  [class.blue]="!active"
+  [attr.aria-label]="t('Share over Wi-Fi', 'Del via wi-fi')"
+  [attr.aria-checked]="active"
+  [attr.aria-busy]="state === 'busy'"
+  [disabled]="state === 'busy' || state === 'unavailable'"
+  (click)="toggleWifi.emit(!active)"
+>
+  <span class="track" aria-hidden="true"
+    ><span>{{ active ? '✓' : '' }}</span></span
+  >
+  <span role="status">
+    @if (state === 'busy') {
+      {{ t('Updating…', 'Opdaterer…') }}
+    } @else if (active) {
+      {{ t('Wi-Fi sharing on', 'Wi-fi-deling slået til') }}
+    } @else {
+      {{ t('Share over Wi-Fi', 'Del via wi-fi') }}
+    }
+  </span>
+</button>
+@if (state === 'unavailable') {
+  <small
+    >{{ t('Helper offline. On Mac, open', 'Hjælperen er offline. Åbn') }}
+    <b>Install Wi-Fi.command</b>
+    {{ t('in the project folder.', 'i projektmappen på din Mac.') }}</small
+  >
+} @else if (state === 'off' && (wifi().reason || !compact())) {
+  <small role="status">{{ hint() }}</small>
+}

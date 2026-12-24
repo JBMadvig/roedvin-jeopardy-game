@@ -140,6 +140,9 @@
             <b>{{ t('This laptop only', 'Kun denne computer') }}</b>
           }
         </div>
+        @if (wifi(); as status) {
+          <app-wifi-switch [wifi]="status" (toggleWifi)="share($event)" />
+        }
         @if (!local()) {
           <div class="pair">
             @if (qr()) {
