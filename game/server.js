@@ -41,12 +41,34 @@ function load(code) {
   return JSON.parse(row.state);
 }
 
+// Keep the transition authoritative even if the host tab sleeps or disconnects.
+const returns = new Map();
+function scheduleReturn({ code, phase, deadline }) {
+  clearTimeout(returns.get(code));
+  returns.delete(code);
+  if (phase !== "answer" || !deadline) return;
+  const timer = setTimeout(
+    () => {
+      returns.delete(code);
+      const game = load(code);
+      if (game.phase !== "answer" || game.deadline !== deadline) return;
+      if (Date.now() < deadline) return scheduleReturn(game);
+      host(game, { type: "continue" });
+      save(game);
+      broadcast(game, "continue");
+    },
+    Math.max(0, deadline - Date.now()),
+  );
+  returns.set(code, timer);
+}
+
 function save(g) {
   if (g.rehearsal) {
     rehearsals.set(g.code, { game: g, updated: Date.now() });
-    return;
+  } else {
+    write.run(g.code, g.owner, g.board, JSON.stringify(g), Date.now());
   }
-  write.run(g.code, g.owner, g.board, JSON.stringify(g), Date.now());
+  scheduleReturn(g);
 }
 
 async function pocket(path, token, method = "GET") {
@@ -310,6 +332,14 @@ sockets.on("connection", (client, req) => {
         broadcast(g);
         return;
       }
+      // A manual Continue may arrive just after the server advanced the card.
+      if (
+        client.role === "host" &&
+        m.type === "continue" &&
+        m.epoch !== undefined &&
+        m.epoch !== g.epoch
+      )
+        return;
       if (client.role === "host") host(g, m);
       else if (
         client.role !== "player" ||
@@ -342,10 +372,19 @@ setInterval(() => {
     }
   }
 }, 15000).unref();
+// Restore outstanding deadlines after a restart, including already due returns.
+for (const row of db
+  .prepare(
+    "SELECT state FROM games WHERE json_extract(state,'$.phase') = 'answer' AND json_extract(state,'$.deadline') IS NOT NULL",
+  )
+  .iterate()) {
+  scheduleReturn(JSON.parse(row.state));
+}
 server.listen(3000);
 
 // Docker sends SIGTERM on restart. Each accepted command is already committed.
 process.on("SIGTERM", () => {
+  for (const timer of returns.values()) clearTimeout(timer);
   for (const client of sockets.clients) client.terminate();
   server.close(() => db.close());
   server.closeAllConnections();

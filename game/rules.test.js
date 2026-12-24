@@ -247,3 +247,61 @@ test("upload check uses a single HEAD per local file and ignores remote media", 
   assert.equal(report.unavailable, 1);
   assert.equal(report.issues.filter((i) => i.kind === "unavailable").length, 2);
 });
+
+test("return clock defaults to five seconds and is independent of the buzz clock", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 10000 });
+  const { g, a } = setup();
+  assert.equal(view(g, "host").returnSeconds, 5);
+  host(g, { type: "timer", seconds: 15 });
+  buzz(g, a.id, g.epoch);
+  assert.equal(view(g, "host").remainingMs, 15000);
+  assert.equal(view(g, "host").returnMs, undefined);
+  host(g, { type: "correct", epoch: g.epoch });
+  assert.equal(view(g, "host").returnMs, 5000);
+  assert.equal(view(g, "display").remainingMs, undefined);
+  assert.equal(view(g, "player").returnMs, undefined);
+  t.mock.timers.tick(1300);
+  host(g, { type: "pause", paused: true });
+  t.mock.timers.tick(8000);
+  assert.equal(g.deadline, undefined);
+  assert.equal(view(g, "host").returnMs, 3700);
+  host(g, { type: "pause", paused: false });
+  assert.equal(view(g, "host").returnMs, 3700);
+  host(g, { type: "undo" });
+  assert.equal(g.phase, "question");
+  assert.equal(view(g, "host").returnMs, undefined);
+  assert.equal(view(g, "host").remainingMs, 15000);
+  host(g, { type: "wrong", epoch: g.epoch });
+  assert.equal(g.deadline, undefined);
+  assert.ok(g.open);
+});
+
+test("reveal uses the room delay, including changes, manual mode and invitations", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 10000 });
+  const { g } = setup();
+  for (const seconds of [-1, 121, 2.5, "5", null])
+    assert.throws(() => host(g, { type: "returnTimer", seconds }));
+  host(g, { type: "returnTimer", seconds: 3 });
+  host(g, { type: "reveal" });
+  assert.equal(view(g, "host").returnMs, 3000);
+  t.mock.timers.tick(1200);
+  host(g, { type: "invite", open: true, limit: 4 });
+  t.mock.timers.tick(5000);
+  assert.equal(g.deadline, undefined);
+  assert.equal(view(g, "host").returnMs, 1800);
+  host(g, { type: "returnTimer", seconds: 10 });
+  assert.equal(g.deadline, undefined);
+  host(g, { type: "invite", open: false, limit: 4 });
+  assert.equal(view(g, "host").returnMs, 10000);
+  host(g, { type: "returnTimer", seconds: 0 });
+  assert.equal(g.deadline, undefined);
+  host(g, { type: "continue" });
+  host(g, { type: "select", index: 0 });
+  host(g, { type: "reveal" });
+  assert.equal(view(g, "host").returnMs, undefined);
+  host(g, { type: "returnTimer", seconds: 5 });
+  assert.equal(view(g, "host").returnMs, 5000);
+  host(g, { type: "continue" });
+  assert.equal(g.deadline, undefined);
+  assert.deepEqual(g.done, [0]);
+});

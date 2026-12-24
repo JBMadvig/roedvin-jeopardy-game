@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 
+const defaultReturnSeconds = 5;
+
 export function check(condition, reason = "invalid") {
   if (!condition) throw new Error(reason);
 }
@@ -87,6 +89,7 @@ function gate(g, open) {
   g.open = open;
   g.winner = "";
   delete g.deadline;
+  delete g.held;
 }
 
 export function buzz(g, id, epoch) {
@@ -104,6 +107,24 @@ export function buzz(g, id, epoch) {
   g.winner = id;
   if (g.seconds) g.deadline = Date.now() + g.seconds * 1000;
   return true;
+}
+
+// The response clock and automatic return run in mutually exclusive phases.
+// Reuse the same deadline so pauses and invitations freeze either clock.
+function startReturn(g) {
+  const ms = (g.returnSeconds ?? defaultReturnSeconds) * 1000;
+  delete g.held;
+  delete g.deadline;
+  if (!ms) return;
+  if (g.invite) g.held = ms;
+  else g.deadline = Date.now() + ms;
+}
+
+function showAnswer(g) {
+  gate(g, false);
+  g.phase = "answer";
+  playback(g);
+  startReturn(g);
 }
 
 function playback(g) {
@@ -200,19 +221,27 @@ export function host(g, m) {
   check(!g.paused);
   if (g.invite)
     check(
-      ["invite", "start", "remove", "finish", "timer", "adjust"].includes(
-        m.type,
-      ),
+      [
+        "invite",
+        "start",
+        "remove",
+        "finish",
+        "timer",
+        "returnTimer",
+        "adjust",
+      ].includes(m.type),
     );
   switch (m.type) {
+    case "returnTimer":
     case "timer":
-      check(
-        !g.winner &&
-          Number.isInteger(m.seconds) &&
-          m.seconds >= 0 &&
-          m.seconds <= 120,
-      );
-      g.seconds = m.seconds;
+      check(Number.isInteger(m.seconds) && m.seconds >= 0 && m.seconds <= 120);
+      if (m.type === "returnTimer") {
+        g.returnSeconds = m.seconds;
+        if (g.phase === "answer") startReturn(g);
+      } else {
+        check(!g.winner);
+        g.seconds = m.seconds;
+      }
       break;
     case "simulate":
       check(g.rehearsal && player && buzz(g, player.id, m.epoch));
@@ -296,17 +325,13 @@ export function host(g, m) {
         gate(g, true);
       } else {
         responder.score += points;
-        gate(g, false);
-        g.phase = "answer";
-        playback(g);
+        showAnswer(g);
       }
       break;
     }
     case "reveal":
       check(question);
-      gate(g, false);
-      g.phase = "answer";
-      playback(g);
+      showAnswer(g);
       break;
     case "skip":
     case "continue":
@@ -364,6 +389,8 @@ export function host(g, m) {
 export function view(g, role) {
   const { title, phase, invite, limit, winner, open, blocked, epoch, index } =
     g;
+  const remaining =
+    g.held ?? (g.deadline ? Math.max(0, g.deadline - Date.now()) : undefined);
   const state = {
     title,
     phase,
@@ -372,8 +399,7 @@ export function view(g, role) {
     winner,
     paused: !!g.paused,
     rehearsal: !!g.rehearsal,
-    remainingMs:
-      g.held ?? (g.deadline ? Math.max(0, g.deadline - Date.now()) : undefined),
+    remainingMs: phase === "question" ? remaining : undefined,
     open: open && !invite && !g.paused,
     blocked,
     epoch,
@@ -401,6 +427,8 @@ export function view(g, role) {
     ...(role === "host" && {
       display: g.display,
       seconds: g.seconds || 0,
+      returnSeconds: g.returnSeconds ?? defaultReturnSeconds,
+      returnMs: phase === "answer" ? remaining : undefined,
       notes: phase === "question" ? g.grid[index].notes : undefined,
       board: g.board,
       preview: g.preview,
