@@ -83,7 +83,8 @@ try {
     const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
     const blob = new Promise((resolve) => (recorder.ondataavailable = (e) => resolve(e.data)));
     recorder.start();
-    for (const color of ['gold', 'purple', 'lime']) {
+    for (let frame = 0; frame < 30; frame++) {
+      const color = ['gold', 'purple', 'lime'][Math.floor(frame / 10)];
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -102,10 +103,13 @@ try {
   await video.evaluate((el) => el.play());
   await page.waitForFunction(() => document.querySelector('.media-preview video')?.currentTime > 0);
   await shot(page, 'inline-video');
+  const clipAsset = await page.getByLabel('Board media').inputValue();
   await page.getByLabel('Board media').selectOption({ index: 2 });
   await expect(inline.locator('img')).toBeVisible();
   await page.getByLabel('Media source').selectOption('');
   await expect(inline).toHaveCount(0);
+  await page.getByLabel('Board media').selectOption(clipAsset);
+  await expect(video).toBeVisible();
   await page.getByLabel('Text', { exact: true }).fill('Banana');
   await click(page, 'Question');
   await expect(audio).toBeVisible();
@@ -187,6 +191,42 @@ try {
   await shot(page, 'answer-countdown');
   await autoReturn.selectOption('0');
   await expect(page.getByRole('button', { name: 'Continue →', exact: true })).toBeVisible();
+  const tvVideo = fakeTV.locator('video');
+  await expect(tvVideo).toHaveJSProperty('paused', true);
+  await expect(tvVideo).toHaveJSProperty('playsInline', true);
+  await expect(page.locator('video')).toHaveJSProperty('muted', true);
+  // Simulate a TV that defers metadata and initially disallows playback with sound.
+  await tvVideo.evaluate((el) => {
+    const src = el.src;
+    el.removeAttribute('src');
+    el.load();
+    el.play = function () {
+      if (!this.muted)
+        return Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
+      if (!this.src) this.src = src;
+      return HTMLMediaElement.prototype.play.call(this);
+    };
+  });
+  await expect(tvVideo).toHaveJSProperty('readyState', 0);
+  await click(page, 'Play');
+  await fakeTV.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+  await expect(tvVideo).toHaveJSProperty('muted', true);
+  await click(fakeTV, 'Unmute video');
+  await expect(tvVideo).toHaveJSProperty('muted', false);
+  await click(page, 'Pause');
+  await expect(tvVideo).toHaveJSProperty('paused', true);
+  // A stricter TV requires an actual click even for muted playback.
+  await tvVideo.evaluate((el) => {
+    el.play = () => Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
+  });
+  await click(page, 'Replay');
+  await fakeTV.getByText('Enable playback').waitFor();
+  await tvVideo.evaluate((el) => delete el.play);
+  await click(fakeTV, 'Enable playback');
+  await expect(tvVideo).toHaveJSProperty('paused', false);
+  await expect(tvVideo).toHaveJSProperty('muted', false);
+  await expect(fakeTV.getByText('Unmute video')).toHaveCount(0);
+  console.log('Host-controlled inline video, deferred metadata and TV playback permissions OK');
   await page.keyboard.press('n');
   await expect(fakeTV.locator('.tile')).toHaveCount(30);
   await page.getByLabel('Jump to question').selectOption('1');
