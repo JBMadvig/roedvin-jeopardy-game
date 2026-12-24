@@ -181,9 +181,21 @@ try {
   await page.getByRole('button', { name: /Correct/ }).waitFor();
   await page.keyboard.press('c');
   await fakeTV.getByText('Banana').waitFor();
+  const autoReturn = page.getByLabel('Auto-return');
+  await expect(autoReturn).toHaveValue('5');
+  await expect(page.getByRole('button', { name: /Continue.*5 s/ })).toBeVisible();
+  await shot(page, 'answer-countdown');
+  await autoReturn.selectOption('0');
+  await expect(page.getByRole('button', { name: 'Continue →', exact: true })).toBeVisible();
+  await page.keyboard.press('n');
+  await expect(fakeTV.locator('.tile')).toHaveCount(30);
   await page.getByLabel('Jump to question').selectOption('1');
   await page.getByText('Which fruit is yellow?').waitFor();
   await shot(page, 'practice');
+  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  await fakeTV.getByText('Banana').waitFor();
+  await autoReturn.selectOption('1');
+  await expect(fakeTV.locator('.tile')).toHaveCount(30);
   await click(page, 'Reset rehearsal');
   await expect(fakeTV.locator('.tile')).toHaveCount(30);
   await expect(page.locator('.score b')).toHaveText(['0', '0', '0']);
@@ -261,6 +273,7 @@ try {
   await page.getByText(/Wrong/).click();
   await expect(a.locator('.buzzer')).toBeDisabled();
   await expect(b.locator('.buzzer')).toBeEnabled();
+  await expect(autoReturn).toHaveValue('5');
   await click(b, 'BUZZ!');
   await page.getByText(/Correct/).click();
   await tv.getByText('Banana').waitFor();
@@ -273,7 +286,10 @@ try {
     await b.getByText('250 pts').waitFor();
   }
   await page.reload();
-  await page.getByText('Banana').waitFor();
+  await expect(page.getByText('All cards played!')).toBeVisible({ timeout: 8000 });
+  await expect(tv.locator('.tile')).toHaveCount(30);
+  await expect(autoReturn).toHaveValue('5');
+  console.log('Auto-return, manual mode, timer change and restart recovery OK');
   await page.getByText(/Undo score/).click();
   await b.getByText('0 pts').waitFor();
   await page.getByText(/Correct/).click();

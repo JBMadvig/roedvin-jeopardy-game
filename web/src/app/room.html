@@ -149,7 +149,7 @@
             >
               BUZZ!
             </button>
-            @if (countdown() !== null) {
+            @if (game.phase === 'question' && countdown() !== null) {
               <b class="clock" [class.red]="!countdown()">{{
                 countdown() ? countdown() + ' s' : t('Time’s up', 'Tiden er gået')
               }}</b>
@@ -213,6 +213,19 @@
               </select></label
             >
           }
+          <label class="row"
+            >{{ t('Auto-return', 'Tilbage til tavlen') }}
+            <select
+              #returnTimer
+              [formField]="f.returnTimer"
+              (change)="send('returnTimer', { seconds: +returnTimer.value })"
+            >
+              <option value="0">{{ t('Off', 'Fra') }}</option>
+              @for (n of [1, 2, 3, 5, 10, 15, 20, 30, 45, 60, 90, 120]; track n) {
+                <option [value]="n">{{ n }} s</option>
+              }
+            </select>
+          </label>
           @if (game.canUndo && !game.invite) {
             <button class="btn" (click)="send('undo')">
               ↶ {{ t('Undo score', 'Fortryd point') }}
@@ -314,7 +327,7 @@
         <section class="stage stack" [class.host-stage]="host">
           <div class="row justify-center">
             <h3>{{ game.category }} · {{ game.points }}</h3>
-            @if (countdown() !== null) {
+            @if (game.phase === 'question' && countdown() !== null) {
               <b class="clock" [class.red]="!countdown()">{{
                 countdown() ? countdown() + ' s' : t('Time’s up', 'Tiden er gået')
               }}</b>
@@ -420,7 +433,11 @@
                 }
               } @else {
                 <button class="btn yellow big" (click)="send('continue')">
-                  {{ t('Continue', 'Fortsæt') }} →
+                  {{ t('Continue', 'Fortsæt') }}
+                  @if (countdown() !== null) {
+                    ({{ countdown() }} s)
+                  }
+                  →
                 </button>
               }
             </div>

@@ -25,6 +25,8 @@ interface State {
   notes?: string;
   seconds: number;
   remainingMs?: number;
+  returnSeconds: number;
+  returnMs?: number;
   pick?: number;
   title: string;
   phase: 'lobby' | 'board' | 'question' | 'answer' | 'finished';
@@ -102,7 +104,7 @@ export class Room implements OnDestroy {
   keys = signal(false);
   countdown = signal<number | null>(null);
   tick?: ReturnType<typeof setInterval>;
-  input = signal({ timer: '0', name: '', avatar: 0, limit: 32, seek: 0 });
+  input = signal({ timer: '0', returnTimer: '5', name: '', avatar: 0, limit: 32, seek: 0 });
   f = form(this.input);
   error = signal('');
   connected = signal(false);
@@ -224,9 +226,12 @@ export class Room implements OnDestroy {
     if (!prev) this.f.limit().value.set(state.limit);
     const changed = prev?.phase !== state.phase || prev?.index !== state.index;
     if (changed || state.paused) this.privateAnswer.set(false);
-    if (this.host) this.f.timer().value.set(String(state.seconds));
+    if (this.host) {
+      this.f.timer().value.set(String(state.seconds));
+      this.f.returnTimer().value.set(String(state.returnSeconds));
+    }
     clearInterval(this.tick);
-    const ms = state.remainingMs;
+    const ms = state.phase === 'answer' ? state.returnMs : state.remainingMs;
     this.countdown.set(ms === undefined ? null : Math.ceil(ms / 1000));
     if (ms && !state.paused && !state.invite) {
       const end = Date.now() + ms;
