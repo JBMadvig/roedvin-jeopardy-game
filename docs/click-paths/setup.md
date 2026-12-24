@@ -22,7 +22,7 @@
 1. Verify the purple **Rehearsal / Prøvespil** banner and three simulated players. Choose **Connect TV / Tilslut TV** to [pair a TV or open a second tab](host.md#connect-the-tv). No invitations or player logins are needed.
 2. Select a playable tile or **Jump to question / Gå til spørgsmål** to move directly to any playable question. Use the [round controls](round.md) to check playback, timing and readability. A jump leaves the earlier card unplayed unless already resolved.
 3. If locked, choose **Unlock / Lås op**. Select **Buzz as / Buzz som** for an eligible simulated player. Check the first responder, mark wrong, buzz with the next player and mark correct. Verify the TV reveals the answer and never displays notes.
-4. Choose **Reset rehearsal / Nulstil prøvespil**. Confirm scores, timer, players and used cards reset on the same board snapshot. **Back to setup / Tilbage til opsætning** checks the latest saved board. Practice sessions disappear on game service restart and never enter Resume.
+4. Choose **Reset rehearsal / Nulstil prøvespil**. Confirm scores, the answer timer, players and used cards reset on the same board snapshot. The selected auto-return delay stays in effect. **Back to setup / Tilbage til opsætning** checks the latest saved board. Practice sessions disappear on game service restart and never enter Resume.
 
 ## Physical playtest for another day
 

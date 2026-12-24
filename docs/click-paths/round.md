@@ -14,7 +14,8 @@
 
 - On the board, **Random category / Tilfældig kategori** highlights a category with unplayed cards on the host and TV. **Random question / Tilfældigt spørgsmål** opens a remaining card in the highlighted category, or anywhere if none is highlighted. **Clear pick / Ryd valg** removes the highlight. Manual selection stays available.
 - **Answer timer / Svartid** defaults to **Off / Fra**. Set it before someone wins the buzzer. All screens count down after the winning buzz. Expiry leaves the host in charge of the answer.
-- **Pause game / Sæt på pause** freezes buzzing, the answer timer and playback. Check the pause screen on every device. **Resume game / Fortsæt spil** restores the turn, remaining time and playback. Close invitations before pausing.
+- **Auto-return / Tilbage til tavlen** controls how long a revealed answer stays on screen in this room. The default is **5 s**. Choose a different duration or **Off / Fra** for manual control. Changing the delay during an answer restarts the countdown. For a long audio or video answer, allow enough time for playback.
+- **Pause game / Sæt på pause** freezes buzzing, both timers and playback. Check the pause screen on every device. **Resume game / Fortsæt spil** restores the turn, remaining time and playback. Close invitations before pausing.
 - Keep **Host notes / Værtsnoter** private during a question. Use **Shortcuts / Genveje** to show the keys. Shortcuts ignore repeated key events, modified shortcuts, open invitations and typing in fields.
 
 | Keys | Actions |
@@ -32,11 +33,13 @@ Wait for the named responder before awarding points. Check the host and TV agree
 | Host action | Expected result |
 | --- | --- |
 | **Wrong / Forkert** | Eligible players can buzz again. The board settings determine whether the responder loses the card value or can retry. |
-| **Correct / Rigtigt** | The responder gains the card value. The TV reveals the answer. Verify the score before **Continue / Fortsæt**. |
-| **Reveal answer / Vis svar** | The TV reveals the answer without awarding points. Choose **Continue / Fortsæt** to return to the grid. |
+| **Correct / Rigtigt** | The responder gains the card value. The TV reveals the answer. Check the score and the countdown on **Continue / Fortsæt**. |
+| **Reveal answer / Vis svar** | The TV reveals the answer without awarding points. The same auto-return setting applies. |
 | **Skip / Spring over** | The grid returns immediately. The card is marked played without an award. |
 | **Adjust points / Juster point** | In the intended player's row, choose **±** and enter a signed change such as `-50`. Verify the new total. |
 | **Undo score / Fortryd point** | Reverses the last available scoring decision. An adjudication can restore the earlier question and responder. A manual correction changes only the score. Check the turn and totals before continuing. |
+
+At zero the server marks the card played and returns everyone to the board. To return earlier, click **Continue / Fortsæt** or press **N**. In manual mode use one of these actions to advance. Pausing or opening invitations freezes the countdown. Undoing a correct decision restores the question and cancels that return.
 
 ## Finish
 

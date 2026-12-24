@@ -61,7 +61,7 @@ Broadcasts contain `state` and may include `event` (the accepted command type) a
 
 - All game roles see `paused`, `rehearsal`, optional `remainingMs` for the current response, `phase`, `players`, `invite`, `limit`, `index`, `winner`, `open`, `blocked` and `epoch`. During a card they also see `category` and `points`. A player entry contains `id`, `name`, `avatar` and `score`. The current responder's ID is `winner`.
 - The host and TV also see optional `pick` (highlighted zero-based column), `columns`, `grid` entries with `value`, `available` and `used`, and the current `face` when applicable. Playback uses `play.position` in seconds and `play.at` and `now` in server milliseconds.
-- Only the host receives `screens` (connected displays), `board`, `seconds` (answer timer), player `online` flags, question-specific `notes`, `display`, the [private media preview secret](media.md#playback-access) `preview` on new sessions, `canUndo` and the private `answer` during a question. The TV receives the answer as `face` after reveal. Phones receive neither face.
+- Only the host receives `screens` (connected displays), `board`, `seconds` (answer timer), `returnSeconds` (auto-return delay), optional `returnMs` (time left during the answer), player `online` flags, question-specific `notes`, `display`, the [private media preview secret](media.md#playback-access) `preview` on new sessions, `canUndo` and the private `answer` during a question. The TV receives the answer as `face` after reveal. Phones receive neither face.
 
 ## Send commands
 
@@ -72,6 +72,7 @@ Send commands only after the relevant state arrives. The examples below use illu
 | Host | `{"type":"invite","open":true,"limit":12}` | Opens invitations. Use false to close. Always include a limit of 1–100 covering current players. The default is 32. Opening pauses media and suspends buzzing. |
 | Host | `{"type":"start"}` | Moves from `lobby` to `board` and closes invitations. |
 | Host | `{"type":"timer","seconds":15}` | Integer 0–120, default 0 disables. Set before a winner. Time starts on an accepted buzz. At zero, the host still decides. |
+| Host | `{"type":"returnTimer","seconds":5}` | Room setting, integer 0–120 seconds. Default 5, use 0 for manual return. Updates during an answer restart or disable its countdown. |
 | Host | `{"type":"pause","paused":true}` | During play with invitations closed, suspend buzzing, timing and playback. Use false to resume. The responder is preserved. Both transitions invalidate stale buzzes. |
 | Host | `{"type":"category"}` | On the board, highlight a random category with remaining cards. Include `"clear":true` to remove it. |
 | Host | `{"type":"random"}` | Opens an unused playable card, restricted to the highlighted column when set. Manual selection is unrestricted. |
@@ -89,6 +90,8 @@ Send commands only after the relevant state arrives. The examples below use illu
 | Host | `{"type":"undo"}` | When `canUndo` is true, reverses the last score decision. Adjudication undo can also restore a question and responder. |
 | Host | `{"type":"remove","id":"<playerId>"}` | Removes the player and score, clears undo and disconnects that player's sockets. |
 | Host | `{"type":"finish"}` | Ends play, closes invitations and sets `phase` to `finished`. Rank the players by score descending, with equal scores sharing a rank. |
+
+Both `correct` and `reveal` start auto-return. At expiry the server marks the card used and broadcasts `event: "continue"` with the board state, even if the host disconnected. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored. A wrong answer reopens buzzing without starting auto-return.
 
 Player presence is determined from open sockets. Reconnection restores the same player with their key. Heartbeat detection can lag a disconnect. During an invitation, the timer is suspended and only invitation, lobby start, player management, timer and finish commands are accepted. When paused, resume before issuing live commands.
 
