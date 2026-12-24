@@ -15,7 +15,7 @@
  handle @pb {
   header >Cache-Control "private, no-store"
   reverse_proxy pb:8090 {
-   header_up -X-Quiz-Board
+   header_up -XQuizBoard
   }
  }
  handle /game/* {

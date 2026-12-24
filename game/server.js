@@ -57,7 +57,7 @@ async function stream(req, res, code, secret, id, file) {
   const g = load(code);
   const asset = id + "/" + file;
   check(secret === g.display && currentFace(g)?.asset === asset);
-  const headers = { "X-Quiz-Board": g.board };
+  const headers = { "XQuizBoard": g.board };
   if (req.headers.range) headers.range = req.headers.range;
   const source = await fetch(pb + "/api/files/assets/" + asset, {
     headers,
