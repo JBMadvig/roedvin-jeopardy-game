@@ -37,6 +37,7 @@ export class Media implements OnDestroy {
   url = signal('');
   failed = signal(false);
   blocked = signal(false);
+  silentVideo = signal(false);
   html = viewChild<ElementRef<HTMLMediaElement>>('html');
   frame = viewChild<ElementRef<HTMLElement>>('frame');
   yt = signal<YT.Player | undefined>(undefined);
@@ -54,6 +55,7 @@ export class Media implements OnDestroy {
         asset = this.asset();
       this.failed.set(false);
       this.blocked.set(false);
+      this.silentVideo.set(false);
       if (!asset) {
         this.url.set(source);
         return;
@@ -114,7 +116,7 @@ export class Media implements OnDestroy {
       const media = this.html()?.nativeElement,
         yt = this.yt(),
         muted = this.muted();
-      if (media) media.muted = muted;
+      if (media) media.muted = muted || this.silentVideo();
       if (yt) muted ? yt.mute() : yt.unMute();
     });
     effect(() => this.sync());
@@ -129,14 +131,16 @@ export class Media implements OnDestroy {
     time = Math.max(start || 0, time || 0);
     const end = this.end() || media?.duration || yt?.getDuration() || Infinity;
     const play = p?.playing && time < end;
-    if (media && media.readyState) {
-      if (Math.abs(media.currentTime - time) > (media.paused ? 0.01 : 0.35))
+    if (media) {
+      // Some TV browsers defer even metadata until play(). Seek again on loadedmetadata.
+      if (media.readyState && Math.abs(media.currentTime - time) > (media.paused ? 0.01 : 0.35))
         media.currentTime = Math.min(time, end);
-      if (play)
-        media.play().catch((e) => {
-          if (e.name === 'NotAllowedError') this.blocked.set(true);
-        });
-      else if (p) media.pause();
+      if (play && p) {
+        if (media.paused) void this.playNative(media, p);
+      } else if (p) {
+        media.pause();
+        this.blocked.set(false);
+      }
     }
     if (yt && p) {
       if (Math.abs(yt.getCurrentTime() - time) > 0.4) yt.seekTo(Math.min(time, end), true);
@@ -144,8 +148,28 @@ export class Media implements OnDestroy {
       else yt.pauseVideo();
     }
   }
+  private async playNative(media: HTMLMediaElement, command: Playback) {
+    try {
+      await media.play();
+      if (this.playback() === command) this.blocked.set(false);
+    } catch (error) {
+      if (this.playback() !== command || this.html()?.nativeElement !== media) return;
+      if (!(error instanceof DOMException) || error.name !== 'NotAllowedError') return;
+      // A host click isn't a user gesture on the TV. Keep video moving if sound is blocked.
+      if (media instanceof HTMLVideoElement && !media.muted && !this.muted()) {
+        this.silentVideo.set(true);
+        media.muted = true;
+        await this.playNative(media, command);
+      } else {
+        this.blocked.set(true);
+      }
+    }
+  }
   enable() {
     this.blocked.set(false);
+    this.silentVideo.set(false);
+    const media = this.html()?.nativeElement;
+    if (media) media.muted = this.muted();
     this.sync();
   }
   clip() {

@@ -7,7 +7,7 @@
 1. Match the category heading and row on the host grid. Points can repeat. For automation, count `.board .heading` elements for the column count and use row-major `.board button.tile` order, including disabled cells.
 2. Click the intended value. A dash is unavailable. A **↻** marks a played card and triggers a confirmation to reopen it. Earlier scores remain in place.
 3. Verify that host and TV show the same question. The **Host only / Kun vært** answer belongs on the private screen. Use **Preview media / Se medie** there to inspect answer media privately.
-4. For audio or video, use **Play / Afspil**, **Pause** or **Replay / Afspil igen**. For a seek, fill **Seconds / Sekunder** with the absolute position and click **Seek / Spol**. Verify playback on the TV. The host preview is muted.
+4. Audio and video start paused. Press **Play / Afspil** on the host or use **M**. Verify the clip plays inside the question on the TV. The host preview is muted. If the TV browser offers its own player, dismiss it. Use the quiz's **Unmute video / Slå videolyd til** if the video starts silently or **Enable playback / Aktivér afspilning** if playback is blocked. Use **Replay / Afspil igen** on the host to hear the start again. To pause, choose **Pause**. To seek, fill **Seconds / Sekunder** with the absolute position and click **Seek / Spol**.
 5. Check **Buzzers open / Buzzere åbne**. If the board uses manual opening, choose **Unlock / Lås op** at the requested time. **Lock / Lås** suspends buzzing. Unlocking while someone holds the turn releases it without scoring.
 
 ## Host controls

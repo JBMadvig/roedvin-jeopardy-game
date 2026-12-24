@@ -47,4 +47,6 @@ The inline preview under **Board media** and the full card preview use the same 
 
 On the TV or host, `GET` or `HEAD /game/media/<code>/<displaySecret>/<assetId>/<storedFilename>` serves only the uploaded asset on the current face. The game proxy forwards byte ranges. For a file of at least 64 bytes, `Range: bytes=0-63` should return HTTP 206 with 64 bytes. After the face changes, a request for the previous asset fails unless that same asset is current again. For a new session the host may also substitute the separate `state.preview` secret for the display secret to preview the current answer asset during the question. Disconnecting displays from the host rotates the display secret, invalidating earlier TV media URLs. Keep all playback URLs private.
 
+The host's [media command](games.md) starts playback on both screens. A display can call `play()` before metadata arrives and synchronize the position on `loadedmetadata`. If the browser denies audible video playback, the display retries muted and offers a local unmute button. If that also fails, use the display's playback button. These local permissions do not change the room's playback clock.
+
 Sources include the [upload rules](../../pb/pb_migrations/1798000000_quiz.js), [download hook](../../pb/pb_hooks/assets.pb.js), [player](../../web/src/app/media.ts) and [game proxy](../../game/server.js).

@@ -36,11 +36,14 @@
     }
   }
 }
-@if (blocked()) {
+@if (failed()) {
+  <small role="alert">{{ t('Media unavailable', 'Mediet er ikke tilgængeligt') }}</small>
+} @else if (blocked()) {
   <button class="btn lime" (click)="enable()">
     {{ t('Enable playback', 'Aktivér afspilning') }}
   </button>
-}
-@if (failed()) {
-  <small role="alert">{{ t('Media unavailable', 'Mediet er ikke tilgængeligt') }}</small>
+} @else if (silentVideo()) {
+  <button class="btn yellow" (click)="enable()">
+    {{ t('Unmute video', 'Slå videolyd til') }}
+  </button>
 }

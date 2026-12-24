@@ -50,7 +50,7 @@ Use **Duplicate** for an independent private copy or **Export** for JSON, CSV or
 
 Uploads are scoped to a board, up to 250 MiB each. Use browser-compatible files such as JPEG, PNG, GIF, WebP, MP4, WebM, MP3 or WAV. Native audio and video request metadata on opening the card and support HTTP byte ranges. For external media use direct HTTPS URLs that permit embedding and seeking. YouTube links use the [YouTube iframe player](https://developers.google.com/youtube/iframe_api_reference). Some videos disallow embeds.
 
-Clip times are in seconds. End 0 means the end of the file. The host controls playback, replay and absolute seeking. The TV plays sound and the host preview is muted. Playback is synchronized by position and elapsed server time, with normal network and buffering delays.
+Clip times are in seconds. End 0 means the end of the file. Press **Play** or **M** on the host to start a clip on the TV. The host preview stays muted. If a TV browser blocks sound, the quiz retries native video muted. Use **Unmute video** or **Enable playback** on the TV if prompted, then **Replay** on the host if you missed the start. The host controls playback, replay and absolute seeking. Playback is synchronized by position and elapsed server time, with normal network and buffering delays.
 
 ## Persistence
 
