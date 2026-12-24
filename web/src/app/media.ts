@@ -40,6 +40,7 @@ export class Media implements OnDestroy {
   html = viewChild<ElementRef<HTMLMediaElement>>('html');
   frame = viewChild<ElementRef<HTMLElement>>('frame');
   yt = signal<YT.Player | undefined>(undefined);
+  asset = computed(() => this.side().asset);
   source = computed(() => this.side().asset || this.side().url);
   youtube = computed(() => (this.side().kind === 'youtube' ? youtubeId(this.side().url) : ''));
   timer = setInterval(() => this.clip(), 150);
@@ -47,7 +48,7 @@ export class Media implements OnDestroy {
     effect((onCleanup) => {
       const source = this.source(),
         live = this.live(),
-        asset = this.side().asset;
+        asset = this.asset();
       this.failed.set(false);
       this.blocked.set(false);
       if (!asset) {
@@ -126,7 +127,8 @@ export class Media implements OnDestroy {
     const end = s.end || media?.duration || yt?.getDuration() || Infinity;
     const play = p?.playing && time < end;
     if (media && media.readyState) {
-      if (Math.abs(media.currentTime - time) > 0.35) media.currentTime = Math.min(time, end);
+      if (Math.abs(media.currentTime - time) > (media.paused ? 0.01 : 0.35))
+        media.currentTime = Math.min(time, end);
       if (play)
         media.play().catch((e) => {
           if (e.name === 'NotAllowedError') this.blocked.set(true);
