@@ -38,7 +38,50 @@
     @if (!connected()) {
       <p role="alert">{{ t('Reconnecting…', 'Genopretter forbindelse…') }}</p>
     }
-    @if (game.phase === 'finished') {
+    @if (game.rehearsal) {
+      <div class="row box practice purple">
+        <b class="display">{{ t('Rehearsal', 'Prøvespil') }}</b>
+        @if (host) {
+          <a class="plain" [routerLink]="['/setup', game.board]">{{
+            t('Back to setup', 'Tilbage til opsætning')
+          }}</a>
+          @if (!game.paused && game.phase !== 'finished') {
+            <select
+              class="jump"
+              [attr.aria-label]="t('Jump to question', 'Gå til spørgsmål')"
+              #jump
+              (change)="send('select', { index: +jump.value }); jump.value = ''"
+            >
+              <option value="" disabled selected>
+                {{ t('Jump to question', 'Gå til spørgsmål') }}
+              </option>
+              @for (c of game.grid; track $index) {
+                @if (c.available) {
+                  <option [value]="$index">
+                    {{ game.columns[$index % game.columns.length] }} · {{ c.value }} · #{{
+                      $index + 1
+                    }}
+                  </option>
+                }
+              }
+            </select>
+          }
+          <button class="btn ml-auto" (click)="send('reset')">
+            {{ t('Reset rehearsal', 'Nulstil prøvespil') }}
+          </button>
+        }
+      </div>
+    }
+    @if (game.paused) {
+      <section class="box yellow stack items-center text-center my-auto">
+        <h1>{{ t('Game paused', 'Spillet er sat på pause') }}</h1>
+        @if (host) {
+          <button class="btn lime big" (click)="send('pause', { paused: false })">
+            {{ t('Resume game', 'Fortsæt spil') }}
+          </button>
+        }
+      </section>
+    } @else if (game.phase === 'finished') {
       <section class="results stack">
         <h1>🏆 {{ t('Final scores', 'Slutresultat') }}</h1>
         @for (p of scores(); track p.id; let i = $index) {
@@ -92,6 +135,11 @@
             >
               BUZZ!
             </button>
+            @if (countdown() !== null) {
+              <b class="clock" [class.red]="!countdown()">{{
+                countdown() ? countdown() + ' s' : t('Time’s up', 'Tiden er gået')
+              }}</b>
+            }
             <strong aria-live="polite">
               @if (game.winner === id()) {
                 {{ t('You’re first! Answer out loud.', 'Du var først! Svar højt.') }}
@@ -111,24 +159,72 @@
       }
     } @else {
       @if (host) {
-        <div class="row">
-          <button class="btn yellow" (click)="invite(!game.invite)">
-            {{ game.invite ? t('Close invitations', 'Luk invitationer') : t('Invite', 'Inviter') }}
-          </button>
+        <div class="row host-controls">
+          @if (!game.rehearsal) {
+            <button class="btn yellow" (click)="invite(!game.invite)">
+              {{
+                game.invite ? t('Close invitations', 'Luk invitationer') : t('Invite', 'Inviter')
+              }}
+            </button>
+          }
           @if (game.phase === 'lobby') {
             <button class="btn lime" (click)="send('start')">
               ▶ {{ t('Start game', 'Start spil') }}
             </button>
+          } @else if (!game.invite) {
+            <button class="btn" (click)="send('pause', { paused: true })">
+              {{ t('Pause game', 'Sæt på pause') }}
+            </button>
           }
-          @if (game.canUndo) {
+          @if (!game.invite && game.phase === 'board' && remaining()) {
+            <button class="btn blue" (click)="send('category')">
+              {{ t('Random category', 'Tilfældig kategori') }}
+            </button>
+            <button class="btn purple" (click)="send('random')">
+              {{ t('Random question', 'Tilfældigt spørgsmål') }}
+            </button>
+          }
+          @if (!game.winner) {
+            <label class="row"
+              >{{ t('Answer timer', 'Svartid') }}
+              <select
+                #timer
+                [formField]="f.timer"
+                (change)="send('timer', { seconds: +timer.value })"
+              >
+                <option value="0">{{ t('Off', 'Fra') }}</option>
+                @for (n of [5, 10, 15, 20, 30, 45, 60, 90, 120]; track n) {
+                  <option [value]="n">{{ n }} s</option>
+                }
+              </select></label
+            >
+          }
+          @if (game.canUndo && !game.invite) {
             <button class="btn" (click)="send('undo')">
               ↶ {{ t('Undo score', 'Fortryd point') }}
             </button>
           }
+          <button class="plain" [attr.aria-expanded]="keys()" (click)="keys.set(!keys())">
+            {{ t('Shortcuts', 'Genveje') }}
+          </button>
           <button class="btn ml-auto" [class.lime]="remaining() === 0" (click)="finish()">
             {{ t('End game', 'Afslut spil') }}
           </button>
         </div>
+        @if (keys()) {
+          <div class="row keys">
+            <span><kbd>P</kbd> {{ t('Pause / resume', 'Pause / fortsæt') }}</span>
+            <span><kbd>R</kbd> {{ t('Random question', 'Tilfældigt spørgsmål') }}</span>
+            <span><kbd>B</kbd> {{ t('Toggle buzzers', 'Åbn / lås buzzere') }}</span>
+            <span><kbd>M</kbd> {{ t('Play / pause media', 'Afspil / stop medie') }}</span>
+            <span><kbd>C</kbd> {{ t('Correct', 'Rigtigt') }}</span>
+            <span><kbd>W</kbd> {{ t('Wrong', 'Forkert') }}</span>
+            <span><kbd>A</kbd> {{ t('Reveal', 'Vis svar') }}</span>
+            <span><kbd>S</kbd> {{ t('Skip', 'Spring over') }}</span>
+            <span><kbd>N</kbd> {{ t('Continue', 'Fortsæt') }}</span>
+            <span><kbd>U</kbd> {{ t('Undo', 'Fortryd') }}</span>
+          </div>
+        }
       }
       @if (game.invite) {
         <section class="invite box yellow row justify-center">
@@ -141,8 +237,8 @@
               <p>
                 {{
                   t(
-                    'Start Wi-Fi mode with ./scripts/wifi.sh to invite phones.',
-                    'Start wi-fi med ./scripts/wifi.sh for at invitere telefoner.'
+                    'The host can turn on Wi-Fi sharing to invite phones.',
+                    'Værten kan slå wi-fi-deling til for at invitere telefoner.'
                   )
                 }}
               </p>
@@ -167,13 +263,23 @@
             t('Lobby · Waiting for the host to start', 'Lobby · Venter på at værten starter')
           }}</strong>
         }
+        @if (game.pick !== undefined) {
+          <div class="row justify-center">
+            <h3>★ {{ game.columns[game.pick] }}</h3>
+            @if (host) {
+              <button class="plain" (click)="send('category', { clear: true })">
+                {{ t('Clear pick', 'Ryd valg') }}
+              </button>
+            }
+          </div>
+        }
         <section
           class="tiles board"
           [style.--cols]="game.columns.length"
           [style.--rows]="game.grid.length / game.columns.length"
         >
           @for (name of game.columns; track $index) {
-            <div class="heading">{{ name }}</div>
+            <div class="heading" [class.picked]="game.pick === $index">{{ name }}</div>
           }
           @for (c of game.grid; track $index; let i = $index) {
             <button
@@ -191,9 +297,14 @@
           <h3 class="text-center">{{ t('All cards played!', 'Alle kort er spillet!') }}</h3>
         }
       } @else if (game.face; as side) {
-        <section class="stage stack">
+        <section class="stage stack" [class.host-stage]="host">
           <div class="row justify-center">
             <h3>{{ game.category }} · {{ game.points }}</h3>
+            @if (countdown() !== null) {
+              <b class="clock" [class.red]="!countdown()">{{
+                countdown() ? countdown() + ' s' : t('Time’s up', 'Tiden er gået')
+              }}</b>
+            }
             @if (game.phase === 'answer') {
               <b>{{ t('Answer', 'Svar') }}</b>
             } @else if (winner(); as p) {
@@ -224,64 +335,92 @@
             }
           </div>
           @if (host) {
-            @if (side.kind && side.kind !== 'image') {
-              <div class="row">
-                <button class="btn blue" (click)="control(!game.play.playing)">
-                  {{ game.play.playing ? t('Pause', 'Pause') : t('Play', 'Afspil') }}
-                </button>
-                <button class="btn" (click)="control(true, side.start)">
-                  {{ t('Replay', 'Afspil igen') }}
-                </button>
-                <label class="row"
-                  >{{ t('Seconds', 'Sekunder') }}<input type="number" [formField]="f.seek"
-                /></label>
-                <button class="btn" (click)="control(game.play.playing, input().seek)">
-                  {{ t('Seek', 'Spol') }}
-                </button>
-              </div>
-            }
-            @if (game.phase === 'question') {
-              <div class="row">
-                @if (game.winner) {
-                  <button class="btn lime big" (click)="send('correct')">
-                    ✓ {{ t('Correct', 'Rigtigt') }}
+            <div class="stack actions">
+              @if (side.kind && side.kind !== 'image') {
+                <div class="row">
+                  <button class="btn blue" (click)="control(!game.play.playing)">
+                    {{ game.play.playing ? t('Pause', 'Pause') : t('Play', 'Afspil') }}
                   </button>
-                  <button class="btn pink big" (click)="send('wrong')">
-                    ✕ {{ t('Wrong', 'Forkert') }}
+                  <button class="btn" (click)="control(true, side.start)">
+                    {{ t('Replay', 'Afspil igen') }}
                   </button>
-                }
-                <button class="btn yellow" (click)="send('gate', { open: !game.open })">
-                  {{ game.open ? t('Lock', 'Lås') : t('Unlock', 'Lås op') }}
-                </button>
-                <button class="btn" (click)="send('reveal')">
-                  {{ t('Reveal answer', 'Vis svar') }}
-                </button>
-                <button class="btn" (click)="send('skip')">{{ t('Skip', 'Spring over') }}</button>
-              </div>
-              @if (game.answer; as answer) {
-                <aside class="box purple">
-                  <strong>{{ t('Host only', 'Kun vært') }} · </strong>{{ answer.text }}
-                  @if (answer.kind) {
-                    <button class="plain" (click)="privateAnswer.set(!privateAnswer())">
-                      {{ t('Preview media', 'Se medie') }}
-                    </button>
-                    @if (privateAnswer()) {
-                      <app-face [side]="answer" />
-                    }
-                  }
-                </aside>
+                  <label class="row"
+                    >{{ t('Seconds', 'Sekunder') }}<input type="number" [formField]="f.seek"
+                  /></label>
+                  <button class="btn" (click)="control(game.play.playing, input().seek)">
+                    {{ t('Seek', 'Spol') }}
+                  </button>
+                </div>
               }
-            } @else {
-              <button class="btn yellow big" (click)="send('continue')">
-                {{ t('Continue', 'Fortsæt') }} →
-              </button>
-            }
+              @if (game.phase === 'question') {
+                @if (game.rehearsal) {
+                  <div class="row">
+                    @for (p of game.players; track p.id) {
+                      <button
+                        class="btn pink"
+                        [disabled]="!game.open || game.blocked.includes(p.id)"
+                        (click)="send('simulate', { id: p.id })"
+                      >
+                        ⚡ {{ t('Buzz as', 'Buzz som') }} {{ p.name }}
+                      </button>
+                    }
+                  </div>
+                }
+                <div class="row">
+                  @if (game.winner) {
+                    <button class="btn lime big" (click)="send('correct')">
+                      ✓ {{ t('Correct', 'Rigtigt') }}
+                    </button>
+                    <button class="btn pink big" (click)="send('wrong')">
+                      ✕ {{ t('Wrong', 'Forkert') }}
+                    </button>
+                  }
+                  <button class="btn yellow" (click)="send('gate', { open: !game.open })">
+                    {{ game.open ? t('Lock', 'Lås') : t('Unlock', 'Lås op') }}
+                  </button>
+                  <button class="btn" (click)="send('reveal')">
+                    {{ t('Reveal answer', 'Vis svar') }}
+                  </button>
+                  <button class="btn" (click)="send('skip')">{{ t('Skip', 'Spring over') }}</button>
+                </div>
+                @if (game.answer; as answer) {
+                  <aside class="box purple">
+                    <strong>{{ t('Host only', 'Kun vært') }} · </strong>{{ answer.text }}
+                    @if (game.notes) {
+                      <p class="whitespace-pre-wrap break-words">
+                        <b>{{ t('Host notes', 'Værtsnoter') }} · </b>{{ game.notes }}
+                      </p>
+                    }
+                    @if (answer.kind) {
+                      <button class="plain" (click)="privateAnswer.set(!privateAnswer())">
+                        {{ t('Preview media', 'Se medie') }}
+                      </button>
+                      @if (privateAnswer()) {
+                        <app-face
+                          [side]="answer"
+                          [live]="game.preview ? code + '/' + game.preview : ''"
+                        />
+                      }
+                    }
+                  </aside>
+                }
+              } @else {
+                <button class="btn yellow big" (click)="send('continue')">
+                  {{ t('Continue', 'Fortsæt') }} →
+                </button>
+              }
+            </div>
           }
         </section>
       }
       <footer class="row justify-center">
         @for (p of scores(); track p.id; let i = $index) {
           <div class="row score box" [class.yellow]="p.id === game.winner">
+            @if (host && !game.rehearsal) {
+              <small class="presence" [class.online]="p.online">{{
+                p.online ? t('Online', 'Online') : t('Offline', 'Offline')
+              }}</small>
+            }
             <strong>{{ avatars[p.avatar] }} {{ p.name }}</strong>
             <b>{{ p.score }}</b>
             @if (host) {

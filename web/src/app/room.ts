@@ -2,18 +2,27 @@ import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormField, form } from '@angular/forms/signals';
 import QRCode from 'qrcode';
-import { avatars, da, pb, t } from './common';
+import { avatars, da, gameSocket, pb, t } from './common';
 import { Side } from './board';
 import { Face } from './face';
 import { Playback } from './media';
 
 interface Player {
+  online?: boolean;
   id: string;
   name: string;
   avatar: number;
   score: number;
 }
 interface State {
+  board: string;
+  index: number;
+  rehearsal: boolean;
+  paused: boolean;
+  notes?: string;
+  seconds: number;
+  remainingMs?: number;
+  pick?: number;
   title: string;
   phase: 'lobby' | 'board' | 'question' | 'answer' | 'finished';
   invite: boolean;
@@ -22,6 +31,7 @@ interface State {
   blocked: string[];
   epoch: number;
   display: string;
+  preview?: string;
   players: Player[];
   winner: string;
   category: string;
@@ -53,6 +63,7 @@ const messages: Record<string, [string, string]> = {
   selector: 'app-room',
   imports: [RouterLink, FormField, Face],
   templateUrl: './room.html',
+  host: { '(window:keydown)': 'shortcut($event)' },
 })
 export class Room implements OnDestroy {
   t = t;
@@ -80,7 +91,10 @@ export class Room implements OnDestroy {
   );
   scores = computed(() => [...(this.g()?.players || [])].sort((a, b) => b.score - a.score));
   remaining = computed(() => this.g()?.grid?.filter((c) => c.available && !c.used).length);
-  input = signal({ name: '', avatar: 0, limit: 32, seek: 0 });
+  keys = signal(false);
+  countdown = signal<number | null>(null);
+  tick?: ReturnType<typeof setInterval>;
+  input = signal({ timer: '0', name: '', avatar: 0, limit: 32, seek: 0 });
   f = form(this.input);
   error = signal('');
   connected = signal(false);
@@ -110,9 +124,7 @@ export class Room implements OnDestroy {
     if (this.joining()) return;
     this.error.set('');
     this.joining.set(true);
-    const ws = (this.socket = new WebSocket(
-      (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/game/socket',
-    ));
+    const ws = (this.socket = gameSocket());
     ws.onopen = () => {
       const token = this.host
         ? pb.authStore.token
@@ -166,11 +178,24 @@ export class Room implements OnDestroy {
   receive(state: State, event: string) {
     const prev = this.g();
     if (!prev) this.f.limit().value.set(state.limit);
-    if (prev?.phase !== state.phase) this.privateAnswer.set(false);
+    const changed = prev?.phase !== state.phase || prev?.index !== state.index;
+    if (changed || state.paused) this.privateAnswer.set(false);
+    if (this.host) this.f.timer().value.set(String(state.seconds));
+    clearInterval(this.tick);
+    const ms = state.remainingMs;
+    this.countdown.set(ms === undefined ? null : Math.ceil(ms / 1000));
+    if (ms && !state.paused && !state.invite) {
+      const end = Date.now() + ms;
+      this.tick = setInterval(() => {
+        const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
+        this.countdown.set(left);
+        if (!left) clearInterval(this.tick);
+      }, 150);
+    }
     if (state.play) {
       // Translate server timestamps to this screen's clock, including after reconnects.
       state.play.at += Date.now() - state.now;
-      if (!prev || prev.phase !== state.phase) this.f.seek().value.set(state.play.position);
+      if (changed) this.f.seek().value.set(state.play.position);
     }
     this.connected.set(true);
     this.error.set('');
@@ -196,6 +221,42 @@ export class Room implements OnDestroy {
     )
       return;
     this.send('select', { index });
+  }
+  shortcut(e: KeyboardEvent) {
+    const game = this.g();
+    if (
+      !this.host ||
+      !game ||
+      !this.connected() ||
+      game.phase === 'finished' ||
+      game.invite ||
+      e.repeat ||
+      e.ctrlKey ||
+      e.altKey ||
+      e.metaKey ||
+      e.isComposing ||
+      e.defaultPrevented ||
+      (e.target instanceof HTMLElement &&
+        (e.target.isContentEditable || e.target.closest('input,textarea,select,dialog')))
+    )
+      return;
+    const key = e.key.toLowerCase();
+    if (key === 'p' && game.phase !== 'lobby') this.send('pause', { paused: !game.paused });
+    else if (game.paused) return;
+    else if (key === 'u' && game.canUndo) this.send('undo');
+    else if (key === 'n' && game.phase === 'answer') this.send('continue');
+    else if (key === 'r' && game.phase === 'board' && this.remaining()) this.send('random');
+    else if (key === 'm' && game.face?.kind && game.face.kind !== 'image')
+      this.control(!game.play.playing);
+    else if (game.phase === 'question') {
+      if (key === 'c' && game.winner) this.send('correct');
+      else if (key === 'w' && game.winner) this.send('wrong');
+      else if (key === 'b') this.send('gate', { open: !game.open });
+      else if (key === 'a') this.send('reveal');
+      else if (key === 's') this.send('skip');
+      else return;
+    } else return;
+    e.preventDefault();
   }
   adjust(p: Player) {
     const delta = prompt(t('Adjust points (+ or −)', 'Juster point (+ eller −)') + ' · ' + p.name);
@@ -228,6 +289,7 @@ export class Room implements OnDestroy {
   }
   ngOnDestroy() {
     this.stopped = true;
+    clearInterval(this.tick);
     clearTimeout(this.retry);
     this.socket?.close();
   }
