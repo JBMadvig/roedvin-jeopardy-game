@@ -185,7 +185,7 @@ export class Room implements OnDestroy {
     }
   }
   invite(open: boolean) {
-    this.send('invite', { open, limit: this.input().limit });
+    this.send('invite', { open, limit: open ? this.input().limit : this.g()?.limit });
   }
   select(index: number) {
     if (

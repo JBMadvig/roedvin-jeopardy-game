@@ -88,6 +88,7 @@ function gate(g, open) {
 export function buzz(g, id, epoch) {
   if (
     g.phase !== "question" ||
+    g.invite ||
     !g.open ||
     epoch !== g.epoch ||
     g.blocked.includes(id) ||
@@ -133,7 +134,16 @@ export function host(g, m) {
           m.limit <= 100,
       );
       g.limit = m.limit;
+      if (g.invite !== !!m.open) g.epoch++;
       g.invite = !!m.open;
+      if (g.invite && g.play?.playing) {
+        const elapsed = (Date.now() - g.play.at) / 1000;
+        g.play = {
+          position: g.play.position + elapsed,
+          at: Date.now(),
+          playing: false,
+        };
+      }
       break;
     case "start":
       check(g.phase === "lobby");
@@ -191,15 +201,18 @@ export function host(g, m) {
       break;
     case "adjust":
       check(player && Number.isInteger(m.delta) && Math.abs(m.delta) <= 100000);
-      snapshot(g, player);
+      // A score correction has no effect on the board or the current buzzer.
+      g.undo = { player: player.id, score: player.score };
       player.score += m.delta;
       break;
     case "undo": {
       const prev = g.undo;
       check(prev);
       g.players.find((p) => p.id === prev.player).score = prev.score;
-      Object.assign(g, prev.state);
-      g.epoch++;
+      if (prev.state) {
+        Object.assign(g, prev.state);
+        g.epoch++;
+      }
       delete g.undo;
       break;
     }
@@ -234,7 +247,7 @@ export function view(g, role) {
     invite,
     limit,
     winner,
-    open,
+    open: open && !invite,
     blocked,
     epoch,
     index,

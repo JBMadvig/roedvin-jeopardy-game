@@ -80,3 +80,30 @@ test("private projections and invitation rules", () => {
   host(g, { type: "finish" });
   assert.throws(() => host(g, { type: "start" }));
 });
+
+test("late invitations suspend buzzing and invalidate old packets", () => {
+  const { g, a } = setup();
+  const old = g.epoch;
+  host(g, { type: "invite", open: true, limit: 3 });
+  assert.equal(view(g, "player").open, false);
+  assert.ok(!buzz(g, a.id, g.epoch));
+  host(g, { type: "invite", open: false, limit: 3 });
+  assert.ok(!buzz(g, a.id, old));
+  assert.ok(buzz(g, a.id, g.epoch));
+});
+
+test("undoing a manual correction does not take a turn away from a player", () => {
+  const { g, a, b } = setup();
+  host(g, { type: "adjust", id: a.id, delta: 200 });
+  buzz(g, b.id, g.epoch);
+  host(g, { type: "undo" });
+  assert.equal(a.score, 0);
+  assert.equal(g.winner, b.id);
+  host(g, { type: "skip" });
+  assert.equal(view(g, "display").grid[0].used, true);
+  host(g, { type: "select", index: 0 });
+  assert.equal(view(g, "display").grid[0].used, false);
+  host(g, { type: "reveal" });
+  assert.equal(g.phase, "answer");
+  assert.equal(b.score, 0);
+});
