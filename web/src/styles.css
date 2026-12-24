@@ -415,3 +415,57 @@ app-media audio {
   width: min(100%, 75vh);
   aspect-ratio: 16/9;
 }
+.matrix {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 14px;
+  min-width: calc(110px + 155px * var(--cols));
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 14px;
+}
+.row-values {
+  display: grid;
+  gap: 14px;
+  align-items: center;
+  grid-auto-rows: 1fr;
+}
+.category {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: bold;
+}
+.category span {
+  cursor: grab;
+  font-size: 26px;
+}
+.tile {
+  display: grid;
+  place-content: center;
+  min-height: 100px;
+  padding: 12px;
+  gap: 4px;
+  grid-template-columns: 100%;
+  text-align: center;
+}
+.tile small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tile b {
+  font-size: clamp(1.3rem, 2.4vw, 2rem);
+}
+.card-dialog {
+  width: min(94vw, 700px);
+}
+.cdk-drag-placeholder {
+  opacity: 0.22;
+}
+.cdk-drag-preview {
+  transform: rotate(-3deg);
+  border: var(--line);
+}

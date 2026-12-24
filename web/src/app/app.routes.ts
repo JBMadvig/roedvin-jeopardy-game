@@ -14,6 +14,7 @@ export const routes: Routes = [
   },
   {
     path: 'edit/:id',
+    canDeactivate: [(page: import('./editor').Editor) => page.canLeave()],
     canActivate: [auth],
     loadComponent: () => import('./editor').then((m) => m.Editor),
   },
