@@ -4,18 +4,24 @@
   protocols h1 h2
  }
 }
-{$QUIZ_SITE::8787} {
+(quiz_headers) {
  header {
   X-Content-Type-Options nosniff
   X-Frame-Options DENY
   Referrer-Policy strict-origin-when-cross-origin
   Content-Security-Policy "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' https://www.youtube.com; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src https://www.youtube.com; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
  }
- @pb path /api/collections/users/* /api/collections/boards/* /api/collections/assets/* /api/files/*
+ @media path /api/files/*/*/* /game/media/*
+ header @media >Content-Security-Policy "default-src 'none'; sandbox"
+}
+{$QUIZ_SITE::8787} {
+ import quiz_headers
+ @pb path /api/collections/users/* /api/collections/boards/* /api/collections/assets/* /api/collections/templates/* /api/collections/ratings/* /api/files/*
  handle @pb {
   header >Cache-Control "private, no-store"
   reverse_proxy pb:8090 {
    header_up -XQuizBoard
+   header_up -XQuizHost
   }
  }
  handle /game/* {

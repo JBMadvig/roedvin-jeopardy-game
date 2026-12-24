@@ -42,7 +42,7 @@ async function pocket(path, token, method = "GET") {
   check(typeof token === "string" && token.length, "login");
   const response = await fetch(pb + "/api/collections/" + path, {
     method,
-    headers: { authorization: token },
+    headers: { authorization: token, XQuizHost: "1" },
     signal: AbortSignal.timeout(6000),
   });
   check(response.ok, "login");
