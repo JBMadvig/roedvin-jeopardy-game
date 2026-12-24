@@ -7,11 +7,11 @@ const auth = () => (user() ? true : inject(Router).parseUrl('/login'));
 export const routes: Routes = [
   { path: '', component: Home },
   { path: 'login', component: Home },
-  {
-    path: 'boards',
+  ...['boards', 'templates'].map((path) => ({
+    path,
     canActivate: [auth],
     loadComponent: () => import('./library').then((m) => m.Library),
-  },
+  })),
   {
     path: 'setup/:id',
     canActivate: [auth],

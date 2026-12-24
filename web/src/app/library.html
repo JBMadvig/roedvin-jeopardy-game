@@ -1,72 +1,157 @@
 <main class="page stack">
+  <app-transfer #transfer [boards]="boards()" />
   <div class="row justify-between">
-    <h1>{{ shared() ? t('Public boards', 'Offentlige spil') : t('My boards', 'Mine spil') }}</h1>
-    <button class="btn yellow" (click)="createDialog.showModal()">
-      ＋ {{ t('New board', 'Nyt spil') }}
-    </button>
+    <h1>
+      {{
+        trending
+          ? t('Trending templates', 'Populære skabeloner')
+          : shared()
+            ? t('Public boards', 'Offentlige spil')
+            : t('My boards', 'Mine spil')
+      }}
+    </h1>
+    <div class="row">
+      <button class="btn blue" (click)="transfer.open('file')">
+        ↑ {{ t('Import', 'Importér') }}
+      </button>
+      <button class="btn pink" (click)="transfer.open('ai')">
+        ✦ {{ t('Generate with AI', 'Generér med AI') }}
+      </button>
+      <button class="btn yellow" (click)="createDialog.showModal()">
+        ＋ {{ t('New board', 'Nyt spil') }}
+      </button>
+    </div>
   </div>
-  <div class="row">
-    <button class="btn" [class.purple]="!shared()" (click)="shared.set(false)">
-      {{ t('Mine', 'Mine') }}
-    </button>
-    <button class="btn" [class.purple]="shared()" (click)="shared.set(true)">
-      {{ t('Community', 'Fællesskab') }}
-    </button>
-  </div>
+  <nav class="row">
+    <a class="btn" [class.purple]="!shared()" routerLink="/boards">{{ t('Mine', 'Mine') }}</a>
+    <a
+      class="btn"
+      [class.purple]="shared() && !trending"
+      routerLink="/boards"
+      [queryParams]="{ public: 1 }"
+      >{{ t('Community', 'Fællesskab') }}</a
+    >
+    <a class="btn" [class.purple]="trending" routerLink="/templates"
+      >★ {{ t('Trending templates', 'Populære skabeloner') }}</a
+    >
+  </nav>
+  @if (trending) {
+    <p>
+      {{
+        t(
+          'Ranked by 4 and 5 star ratings in the last 30 days, then average score. Duplicate a template to make it yours.',
+          'Sorteret efter 4 og 5 stjerner de seneste 30 dage og derefter gennemsnit. Kopiér en skabelon for at redigere den.'
+        )
+      }}
+    </p>
+  }
   @if (error()) {
     <p role="alert">{{ error() }}</p>
   }
   @if (!busy()) {
     <section class="shelf">
-      @for (b of boards(); track b.id; let i = $index) {
-        @if (shared() ? b.shared : b.owner === user()) {
-          <article class="box stack">
-            <div
-              class="cover"
-              [class]="'tone' + (i % 5)"
-              [style.grid-template-columns]="'repeat(' + b.content.columns.length + ',1fr)'"
-            >
-              @for (name of b.content.columns; track $index) {
-                <b></b>
-              }
-              @for (c of b.content.cards; track $index) {
-                <i [class.filled]="c.question.text || c.question.kind"></i>
-              }
-            </div>
-            <div>
-              <h3>{{ b.title }}</h3>
-              <small
-                >{{ b.content.columns.length }} × {{ b.content.rows.length }} ·
-                {{ b.shared ? t('Public', 'Offentligt') : t('Private', 'Privat') }}</small
-              >
-            </div>
-            <div class="row mt-auto">
-              <button class="btn lime" (click)="play(b.id)">
-                ▶ {{ t('Present', 'Præsenter') }}
-              </button>
-              @if (b.owner === user()) {
-                <a class="btn" [routerLink]="['/edit', b.id]">{{ t('Edit', 'Rediger') }}</a>
-                <button class="plain ml-auto" (click)="remove(b)">{{ t('Delete', 'Slet') }}</button>
-              }
-            </div>
-            @for (g of games(); track g.code) {
-              @if (b.id === g.board) {
-                <a class="btn purple" [routerLink]="['/host', g.code]"
-                  >{{ t('Resume', 'Fortsæt') }} · {{ g.code }} →</a
-                >
-              }
+      @for (b of items(); track b.id; let i = $index) {
+        <article class="box stack">
+          <div
+            class="cover"
+            [class]="'tone' + (i % 5)"
+            [style.grid-template-columns]="'repeat(' + b.width + ',1fr)'"
+          >
+            @for (name of b.headers; track $index) {
+              <b></b>
             }
-          </article>
-        }
+            @for (c of b.cells; track $index) {
+              <i [class.filled]="c"></i>
+            }
+          </div>
+          <div>
+            <h3>{{ b.title }}</h3>
+            <small
+              >{{ b.width }} × {{ b.height }} ·
+              {{ b.shared ? t('Public', 'Offentligt') : t('Private', 'Privat') }}</small
+            >
+          </div>
+          @if (b.shared) {
+            <div class="row justify-between">
+              <b>{{
+                b.votes
+                  ? '★ ' + b.average.toFixed(1) + ' (' + b.votes + ')'
+                  : t('Unrated', 'Ikke bedømt')
+              }}</b>
+              @if (b.owner !== user()) {
+                <div
+                  class="flex"
+                  role="group"
+                  [attr.aria-label]="t('Your rating', 'Din bedømmelse')"
+                >
+                  @for (n of [1, 2, 3, 4, 5]; track n) {
+                    <button
+                      class="text-2xl px-1"
+                      [attr.aria-label]="t('Rate ', 'Giv ') + n + ' / 5'"
+                      [attr.aria-pressed]="ratings().get(b.id)?.stars === n"
+                      [disabled]="!!action()"
+                      (click)="rate(b.id, n)"
+                    >
+                      {{ n <= (ratings().get(b.id)?.stars ?? 0) ? '★' : '☆' }}
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          <div class="row mt-auto">
+            <button class="btn lime" [routerLink]="['/setup', b.id]">
+              ▶ {{ t('Present', 'Præsenter') }}
+            </button>
+            @if (b.owner === user()) {
+              <a class="btn" [routerLink]="['/edit', b.id]">{{ t('Edit', 'Rediger') }}</a>
+              <button class="plain ml-auto" (click)="remove(b)">{{ t('Delete', 'Slet') }}</button>
+            }
+          </div>
+          @if (b.reusable || b.owner === user()) {
+            <div class="row">
+              <button class="btn blue" [disabled]="!!action()" (click)="copy(b.id)">
+                {{ t('Duplicate', 'Kopiér') }}
+              </button>
+              <details>
+                <summary class="plain cursor-pointer">{{ t('Export', 'Eksportér') }}</summary>
+                <div class="row my-3">
+                  @for (format of formats; track format) {
+                    <button class="plain" [disabled]="!!action()" (click)="saveFile(b.id, format)">
+                      {{ format.toUpperCase() }}
+                    </button>
+                  }
+                </div>
+                <small>{{
+                  t('Only ZIP includes uploaded files.', 'Kun ZIP inkluderer uploadede filer.')
+                }}</small>
+              </details>
+              @if (action() === b.id) {
+                <b role="status">…</b>
+              }
+            </div>
+          } @else {
+            <small>{{ t('Play only', 'Kun til spil') }}</small>
+          }
+          @for (g of games(); track g.code) {
+            @if (b.id === g.board) {
+              <a class="btn purple" [routerLink]="['/host', g.code]"
+                >{{ t('Resume', 'Fortsæt') }} · {{ g.code }} →</a
+              >
+            }
+          }
+        </article>
       }
-      @if (!hasBoards()) {
+      @if (!items().length) {
         <div class="box stack items-center text-center">
           <img width="175" src="/buzzer.svg" alt="" />
           <h3>
             {{
-              shared()
-                ? t('No public boards yet', 'Ingen offentlige spil endnu')
-                : t('Make your first board', 'Opret dit første spil')
+              trending
+                ? t('No templates yet', 'Ingen skabeloner endnu')
+                : shared()
+                  ? t('No public boards yet', 'Ingen offentlige spil endnu')
+                  : t('Make your first board', 'Opret dit første spil')
             }}
           </h3>
           @if (!shared()) {
