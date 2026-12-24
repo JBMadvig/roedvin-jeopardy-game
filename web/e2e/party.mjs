@@ -45,18 +45,70 @@ try {
   const boardId = page.url().split('/').pop();
   await page.locator('.tile').first().click();
   await page.getByLabel('Points (0 = row default)').fill('250');
-  await page.locator('textarea').fill('Which fruit is yellow?');
+  await page.getByLabel('Host notes').fill('Also accept plantain');
+  await page.getByLabel('Text', { exact: true }).fill('Which fruit is yellow?');
   await page.locator('input[type=file]').setInputFiles('public/fx/finish.wav');
   await expect(page.getByLabel('Board media')).toBeVisible();
+  const inline = page.locator('.media-preview');
+  const audio = inline.locator('audio');
+  await expect(audio).toHaveJSProperty('controls', true);
+  await expect(audio).toHaveJSProperty('paused', true);
+  await audio.evaluate((el) => el.play());
+  await page.waitForFunction(
+    () => document.querySelector('.media-preview audio')?.currentTime > 0.25,
+  );
+  await audio.evaluate((el) => el.pause());
+  await shot(page, 'inline-audio');
   await page.getByLabel('Start (s)').fill('0.2');
   await page.getByLabel('End (0 = full)').fill('2');
   await click(page, 'Preview');
   await page.waitForFunction(() => document.querySelector('audio')?.duration > 2);
   await click(page, 'Edit');
   await click(page, 'Answer');
-  await expect(page.locator('textarea')).toHaveValue('');
-  await page.locator('textarea').fill('Banana');
+  await expect(page.getByLabel('Text', { exact: true })).toHaveValue('');
+  await expect(inline).toHaveCount(0);
+  const picker = page.locator('input[type=file]');
+  const png = await page.locator('.brand img').screenshot();
+  await picker.setInputFiles({ name: 'bolt.png', mimeType: 'image/png', buffer: png });
+  await page.waitForFunction(() => document.querySelector('.media-preview img')?.naturalWidth > 0);
+  await shot(page, 'inline-image');
+  // Record a tiny, silent test clip in Chrome without a binary fixture.
+  const webm = await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const stream = canvas.captureStream();
+    const recorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+    const blob = new Promise((resolve) => (recorder.ondataavailable = (e) => resolve(e.data)));
+    recorder.start();
+    for (const color of ['gold', 'purple', 'lime']) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    recorder.stop();
+    stream.getTracks().forEach((track) => track.stop());
+    return Array.from(new Uint8Array(await (await blob).arrayBuffer()));
+  });
+  await picker.setInputFiles({
+    name: 'sample.webm',
+    mimeType: 'video/webm',
+    buffer: Buffer.from(webm),
+  });
+  const video = inline.locator('video');
+  await expect(video).toHaveJSProperty('controls', true);
+  await video.evaluate((el) => el.play());
+  await page.waitForFunction(() => document.querySelector('.media-preview video')?.currentTime > 0);
+  await shot(page, 'inline-video');
+  await page.getByLabel('Board media').selectOption({ index: 2 });
+  await expect(inline.locator('img')).toBeVisible();
+  await page.getByLabel('Media source').selectOption('');
+  await expect(inline).toHaveCount(0);
+  await page.getByLabel('Text', { exact: true }).fill('Banana');
+  await click(page, 'Question');
+  await expect(audio).toBeVisible();
   await click(page, 'Apply card');
+  await expect(inline).toHaveCount(0);
+  console.log('Inline image, video and audio previews, replacement and removal OK');
   await page.getByLabel('Category 1', { exact: true }).fill('Fruit');
   await page.getByLabel('Row points 1', { exact: true }).fill('50');
   await page.getByText('＋', { exact: true }).first().click();
@@ -99,6 +151,43 @@ try {
   await page.getByLabel('Public to other accounts').uncheck();
   await click(page, 'Done');
   await page.getByText(/Present/).click();
+  await page.waitForURL('**/setup/*');
+  await page.getByText('Every playable question has an answer.').waitFor();
+  await shot(page, 'setup');
+  const deviceLink = await page.getByRole('link', { name: /Test screen/ }).getAttribute('href');
+  const probe = await open(deviceLink.slice(origin.length), true);
+  await probe.getByText(/Connected/).waitFor();
+  await click(probe, 'Test buzz');
+  await page.getByText('1 test buzz', { exact: true }).waitFor();
+  await probe.waitForFunction(() => document.querySelector('audio')?.duration > 0);
+  await shot(probe, 'check');
+  await click(page, 'Rehearse');
+  await page.waitForURL('**/host/*');
+  await probe.getByText(/Check ended/).waitFor();
+  const fakeTV = await open(
+    (await page.getByText(/Live board/).getAttribute('href')).slice(origin.length),
+  );
+  await click(page, 'Random category');
+  await expect(fakeTV.locator('.picked')).toHaveCount(1);
+  await expect(page.locator('.picked')).toHaveCount(1);
+  await page.keyboard.press('r');
+  await fakeTV.getByText('Which fruit is yellow?').waitFor();
+  await expect(fakeTV.getByText(/plantain/)).toHaveCount(0);
+  await page.getByText(/plantain/).waitFor();
+  await page.getByRole('button', { name: /Buzz as Alex/ }).click();
+  await fakeTV.getByText(/Alex buzzed first/).waitFor();
+  await page.getByRole('button', { name: /Correct/ }).waitFor();
+  await page.keyboard.press('c');
+  await fakeTV.getByText('Banana').waitFor();
+  await page.getByLabel('Jump to question').selectOption('1');
+  await page.getByText('Which fruit is yellow?').waitFor();
+  await shot(page, 'practice');
+  await click(page, 'Reset rehearsal');
+  await expect(fakeTV.locator('.tile')).toHaveCount(30);
+  await expect(page.locator('.score b')).toHaveText(['0', '0', '0']);
+  await click(page, 'Back to setup');
+  await fakeTV.close();
+  await page.getByRole('button', { name: /Present/ }).click();
   await page.waitForURL('**/host/*');
   console.log('Registration, board, save, reload, presentation OK');
   // LIVE
@@ -118,6 +207,12 @@ try {
   const a = await player('Apple'),
     b = await player('Berry');
   await shot(tv, 'lobby');
+  await expect(page.getByText('Online', { exact: true })).toHaveCount(2);
+  await a.goto('about:blank');
+  await page.getByText('Offline', { exact: true }).waitFor();
+  await a.goto(origin + '/play/' + code);
+  await expect(page.getByText('Online', { exact: true })).toHaveCount(2);
+  await page.getByLabel('Answer timer').selectOption('10');
   await page.getByText(/Start game/).click();
   await shot(tv, 'board');
   await page.locator('.tile').nth(1).click();
@@ -154,6 +249,13 @@ try {
   await click(a, 'BUZZ!');
   await tv.getByText(/Apple buzzed first/).waitFor();
   await expect(b.locator('.buzzer')).toBeDisabled();
+  await expect(tv.locator('.clock')).toHaveText(/\d+ s/);
+  await page.keyboard.press('p');
+  await tv.getByText('Game paused').waitFor();
+  await b.getByText('Game paused').waitFor();
+  await page.getByText('Resume game').waitFor();
+  await page.keyboard.press('p');
+  await a.getByText(/You’re first/).waitFor();
   await page.getByText(/Wrong/).click();
   await expect(a.locator('.buzzer')).toBeDisabled();
   await expect(b.locator('.buzzer')).toBeEnabled();
@@ -182,6 +284,7 @@ try {
   await expect(tv.locator('.results .box').first()).toContainText('Berry');
   await shot(tv, 'results');
   await click(page, 'Back to boards');
+  await expect(page.getByText(/Resume/)).toHaveCount(0);
   page.once('dialog', (d) => d.accept());
   await click(page, 'Delete');
   await expect(page.getByText('Friday Night')).toHaveCount(0);
