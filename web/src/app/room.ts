@@ -1,4 +1,14 @@
-import { Component, computed, inject, OnDestroy, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  Directive,
+  ElementRef,
+  inject,
+  OnDestroy,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormField, form, maxLength } from '@angular/forms/signals';
 import QRCode from 'qrcode';
@@ -66,9 +76,34 @@ const messages: Record<string, [string, string]> = {
   invalid: ['Check your input and try again.', 'Tjek dine oplysninger og prøv igen.'],
 };
 
+// Keep the responsive heading size unless a whole word exceeds its column.
+@Directive({
+  selector: '[fitCategory]',
+  host: { '(window:resize)': 'fit()' },
+})
+class FitCategory {
+  private label = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  constructor() {
+    afterNextRender(() => {
+      this.fit();
+      document.fonts?.ready.then(() => this.fit());
+    });
+  }
+
+  fit() {
+    const label = this.label;
+    label.style.fontSize = '';
+    if (label.clientWidth && label.scrollWidth > label.clientWidth) {
+      const size = parseFloat(getComputedStyle(label).fontSize);
+      label.style.fontSize = Math.floor((size * label.clientWidth) / label.scrollWidth) + 'px';
+    }
+  }
+}
+
 @Component({
   selector: 'app-room',
-  imports: [RouterLink, FormField, Face, WifiSwitch, TvCode, TvConnect],
+  imports: [RouterLink, FormField, FitCategory, Face, WifiSwitch, TvCode, TvConnect],
   templateUrl: './room.html',
   host: { '(window:keydown)': 'shortcut($event)' },
 })
@@ -101,7 +136,14 @@ export class Room implements OnDestroy {
     () => !!this.g()?.open && !this.g()?.blocked.includes(this.id()) && this.connected(),
   );
   scores = computed(() => [...(this.g()?.players || [])].sort((a, b) => b.score - a.score));
-  remaining = computed(() => this.g()?.grid?.filter((c) => c.available && !c.used).length);
+  openColumns = computed(() => {
+    const game = this.g();
+    const open = new Set<number>();
+    game?.grid?.forEach((card, i) => {
+      if (card.available && !card.used) open.add(i % game.columns.length);
+    });
+    return open;
+  });
   keys = signal(false);
   countdown = signal<number | null>(null);
   tick?: ReturnType<typeof setInterval>;
@@ -316,7 +358,7 @@ export class Room implements OnDestroy {
     else if (game.paused) return;
     else if (key === 'u' && game.canUndo) this.send('undo');
     else if (key === 'n' && game.phase === 'answer') this.send('continue');
-    else if (key === 'r' && game.phase === 'board' && this.remaining()) this.send('random');
+    else if (key === 'r' && game.phase === 'board' && this.openColumns().size) this.send('random');
     else if (key === 'm' && game.face?.kind && game.face.kind !== 'image')
       this.control(!game.play.playing);
     else if (game.phase === 'question') {

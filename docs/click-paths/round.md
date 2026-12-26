@@ -5,7 +5,7 @@
 ## Select and present
 
 1. Match the category heading and row on the host grid. Points can repeat. For automation, count `.board .heading` elements for the column count and use row-major `.board button.tile` order, including disabled cells.
-2. Click the intended value. A dash is unavailable. A **↻** marks a played card and triggers a confirmation to reopen it. Earlier scores remain in place.
+2. Click the intended value. A dash is unavailable. A **↻** marks a played card and triggers a confirmation to reopen it. Earlier scores remain in place. Host and TV shrink long category words to fit and mark columns with no playable cards left in grey with a diagonal line. The line leaves **↻** clickable.
 3. Verify that host and TV show the same question. The **Host only / Kun vært** answer belongs on the private screen. Use **Preview media / Se medie** there to inspect answer media privately.
 4. Audio and video start paused. Press **Play / Afspil** on the host or use **M**. Verify the clip plays inside the question on the TV. The host preview is muted. If the TV browser offers its own player, dismiss it. Use the quiz's **Unmute video / Slå videolyd til** if the video starts silently or **Enable playback / Aktivér afspilning** if playback is blocked. Use **Replay / Afspil igen** on the host to hear the start again. To pause, choose **Pause**. To seek, fill **Seconds / Sekunder** with the absolute position and click **Seek / Spol**.
 5. For video and YouTube, check the bar below the video on the host and TV. **0:15 left / 0:15 tilbage** means 15 seconds remain in the selected clip. The bar appears once the end time is known, follows each screen's player and stops during a pause. Use the host controls to seek or replay.
@@ -29,7 +29,7 @@
 
 ## Resolve the turn
 
-Wait for the named responder before awarding points. Check the host and TV agree on who buzzed first. Use the requested decision.
+Wait for the named responder before awarding points. Check the host and TV agree on who buzzed first. Player icons have white backgrounds. Both score strips show the highest score first and update as scores change. Use the requested decision.
 
 | Host action | Expected result |
 | --- | --- |

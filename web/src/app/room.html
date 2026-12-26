@@ -104,15 +104,17 @@
     } @else if (game.phase === 'finished') {
       <section class="results stack">
         <h1>🏆 {{ t('Final scores', 'Slutresultat') }}</h1>
-        @for (p of scores(); track p.id; let i = $index) {
+        @for (p of scores(); track p.id) {
+          @let place = rank(p);
           <div
             class="box row"
-            [class.yellow]="i === 0"
-            [class.purple]="i === 1"
-            [class.pink]="i === 2"
+            [class.yellow]="place === 1"
+            [class.purple]="place === 2"
+            [class.pink]="place === 3"
           >
-            <b>#{{ rank(p) }}</b
-            ><span>{{ avatars[p.avatar] }} {{ p.name }}</span
+            <b>#{{ place }}</b
+            ><span
+              ><span class="avatar">{{ avatars[p.avatar] }}</span> {{ p.name }}</span
             ><b class="ml-auto">{{ p.score }}</b>
           </div>
         }
@@ -133,7 +135,8 @@
       @if (me(); as p) {
         <section class="phone stack">
           <div class="row box yellow justify-between">
-            <strong>{{ avatars[p.avatar] }} {{ p.name }}</strong
+            <strong
+              ><span class="avatar">{{ avatars[p.avatar] }}</span> {{ p.name }}</strong
             ><b>{{ p.score }} {{ t('pts', 'point') }}</b>
           </div>
           @if (game.phase === 'lobby') {
@@ -196,7 +199,7 @@
               {{ t('Pause game', 'Sæt på pause') }}
             </button>
           }
-          @if (!game.invite && game.phase === 'board' && remaining()) {
+          @if (!game.invite && game.phase === 'board' && openColumns().size) {
             <button class="btn blue" (click)="send('category')">
               {{ t('Random category', 'Tilfældig kategori') }}
             </button>
@@ -240,7 +243,7 @@
           <button class="plain" [attr.aria-expanded]="keys()" (click)="keys.set(!keys())">
             {{ t('Shortcuts', 'Genveje') }}
           </button>
-          <button class="btn ml-auto" [class.lime]="remaining() === 0" (click)="finish()">
+          <button class="btn ml-auto" [class.lime]="openColumns().size === 0" (click)="finish()">
             {{ t('End game', 'Afslut spil') }}
           </button>
         </div>
@@ -312,7 +315,13 @@
           [style.--rows]="game.grid.length / game.columns.length"
         >
           @for (name of game.columns; track $index) {
-            <div class="heading" [class.picked]="game.pick === $index">{{ name }}</div>
+            @let complete = !openColumns().has($index);
+            <div class="heading" [class.picked]="game.pick === $index" [class.complete]="complete">
+              <span fitCategory>{{ name }}</span>
+            </div>
+            @if (complete) {
+              <div class="spent-line" aria-hidden="true" [style.--column]="$index"></div>
+            }
           }
           @for (c of game.grid; track $index; let i = $index) {
             <button
@@ -326,7 +335,7 @@
             </button>
           }
         </section>
-        @if (remaining() === 0) {
+        @if (openColumns().size === 0) {
           <h3 class="text-center">{{ t('All cards played!', 'Alle kort er spillet!') }}</h3>
         }
       } @else if (game.face; as side) {
@@ -345,7 +354,8 @@
               }}</b>
             } @else if (winner(); as p) {
               <h2 class="box yellow winner">
-                {{ avatars[p.avatar] }} {{ p.name }} {{ t('buzzed first!', 'var først!') }}
+                <span class="avatar">{{ avatars[p.avatar] }}</span> {{ p.name }}
+                {{ t('buzzed first!', 'var først!') }}
               </h2>
             } @else {
               <b>{{
@@ -455,7 +465,7 @@
         </section>
       }
       <footer class="row justify-center">
-        @for (p of scores(); track p.id; let i = $index) {
+        @for (p of scores(); track p.id) {
           <div
             class="row score box"
             [class.yellow]="p.id === game.winner"
@@ -466,7 +476,9 @@
                 p.online ? t('Online', 'Online') : t('Offline', 'Offline')
               }}</small>
             }
-            <strong>{{ avatars[p.avatar] }} {{ p.name }}</strong>
+            <strong
+              ><span class="avatar">{{ avatars[p.avatar] }}</span> {{ p.name }}</strong
+            >
             <b>{{ p.score }}</b>
             @if (host) {
               <button
@@ -512,7 +524,7 @@
             [class.yellow]="input().avatar === i"
             (click)="f.avatar().value.set(i)"
           >
-            {{ a }}
+            <span class="avatar">{{ a }}</span>
           </button>
         }
       </div>

@@ -292,6 +292,7 @@ try {
     await expect(phone.getByText('0 of 24 characters left')).toBeVisible();
     await phone.getByLabel('Nickname').fill(name);
     await expect(phone.getByText('19 of 24 characters left')).toBeVisible();
+    if (name === 'Berry') await click(phone, '⚡');
     await click(phone, 'Join →');
     await phone.getByText('Waiting for the host to start.').waitFor();
     return phone;
@@ -348,7 +349,14 @@ try {
   await page.getByText('Resume game').waitFor();
   await page.keyboard.press('p');
   await a.getByText(/You’re first/).waitFor();
-  await page.getByText(/Wrong/).click();
+  await page.setViewportSize({ width: 1476, height: 699 });
+  await page.getByRole('button', { name: 'DA', exact: true }).click();
+  const wrong = page.getByRole('button', { name: /Forkert/ });
+  await expect(wrong).toHaveCSS('white-space', 'nowrap');
+  const correct = page.getByRole('button', { name: /Rigtigt/ });
+  expect((await wrong.boundingBox()).height).toBe((await correct.boundingBox()).height);
+  await wrong.click();
+  await page.getByRole('button', { name: 'EN', exact: true }).click();
   await expect(tv.locator('.score.blocked')).toContainText('Apple');
   await expect(page.locator('.score.blocked')).toContainText('Apple');
   await expect(a.locator('.buzzer')).toBeDisabled();
