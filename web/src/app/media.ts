@@ -47,6 +47,22 @@ export class Media implements OnDestroy {
   asset = computed(() => this.side().asset);
   source = computed(() => this.side().asset || this.side().url);
   youtube = computed(() => (this.side().kind === 'youtube' ? youtubeId(this.side().url) : ''));
+  private position = signal(0);
+  private duration = signal(0);
+  progress = computed(() => {
+    const { kind } = this.side();
+    if (!this.playback() || this.failed() || (kind !== 'video' && kind !== 'youtube')) return null;
+    const start = this.start();
+    const end = Math.min(this.end() || Infinity, this.duration() || Infinity);
+    if (!Number.isFinite(end) || end <= start) return null;
+    const position = Math.max(start, Math.min(this.position(), end));
+    const seconds = Math.ceil(end - position);
+    const time = Math.floor(seconds / 60) + ':' + ('0' + (seconds % 60)).slice(-2);
+    return {
+      percent: ((position - start) / (end - start)) * 100,
+      remaining: time + ' ' + t('left', 'tilbage'),
+    };
+  });
   timer = setInterval(() => this.clip(), 150);
   constructor() {
     effect((onCleanup) => {
@@ -56,6 +72,8 @@ export class Media implements OnDestroy {
       this.failed.set(false);
       this.blocked.set(false);
       this.silentVideo.set(false);
+      this.position.set(0);
+      this.duration.set(0);
       if (!asset) {
         this.url.set(source);
         return;
@@ -182,6 +200,15 @@ export class Media implements OnDestroy {
       if (end && el.currentTime >= end) el.pause();
     }
     if (yt && yt.getPlayerState() === 1 && end && yt.getCurrentTime() >= end) yt.pauseVideo();
+    // Sample the local player so buffering and blocked autoplay don't advance the bar.
+    if (!this.playback()) return;
+    if (el instanceof HTMLVideoElement) {
+      this.position.set(el.currentTime);
+      this.duration.set(el.duration);
+    } else if (yt) {
+      this.position.set(yt.getCurrentTime());
+      this.duration.set(yt.getDuration());
+    }
   }
   ngOnDestroy() {
     clearInterval(this.timer);

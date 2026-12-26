@@ -110,6 +110,9 @@ try {
   await expect(inline).toHaveCount(0);
   await page.getByLabel('Board media').selectOption(clipAsset);
   await expect(video).toBeVisible();
+  await page.getByLabel('Start (s)').fill('0.25');
+  await page.getByLabel('End (0 = full)').fill('2.25');
+  await expect(page.getByRole('progressbar')).toHaveCount(0);
   await page.getByLabel('Text', { exact: true }).fill('Banana');
   await click(page, 'Question');
   await expect(audio).toBeVisible();
@@ -192,6 +195,9 @@ try {
   await autoReturn.selectOption('0');
   await expect(page.getByRole('button', { name: 'Continue →', exact: true })).toBeVisible();
   const tvVideo = fakeTV.locator('video');
+  const progress = fakeTV.getByRole('progressbar', { name: 'Video playback' });
+  await expect(progress).toHaveAttribute('aria-valuetext', '0:02 left');
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   await expect(tvVideo).toHaveJSProperty('paused', true);
   await expect(tvVideo).toHaveJSProperty('playsInline', true);
   await expect(page.locator('video')).toHaveJSProperty('muted', true);
@@ -209,23 +215,33 @@ try {
   });
   await expect(tvVideo).toHaveJSProperty('readyState', 0);
   await click(page, 'Play');
-  await fakeTV.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+  await fakeTV.waitForFunction(() => document.querySelector('video')?.currentTime > 0.4);
+  await expect
+    .poll(async () => Number(await progress.getAttribute('aria-valuenow')))
+    .toBeGreaterThan(0);
   await expect(tvVideo).toHaveJSProperty('muted', true);
   await click(fakeTV, 'Unmute video');
   await expect(tvVideo).toHaveJSProperty('muted', false);
   await click(page, 'Pause');
   await expect(tvVideo).toHaveJSProperty('paused', true);
+  await page.getByLabel('Seconds', { exact: true }).fill('1.25');
+  await click(page, 'Seek');
+  await expect(progress).toHaveAttribute('aria-valuenow', '50');
+  await expect(progress).toHaveAttribute('aria-valuetext', '0:01 left');
   // A stricter TV requires an actual click even for muted playback.
   await tvVideo.evaluate((el) => {
     el.play = () => Promise.reject(new DOMException('Gesture required', 'NotAllowedError'));
   });
   await click(page, 'Replay');
   await fakeTV.getByText('Enable playback').waitFor();
+  await expect(progress).toHaveAttribute('aria-valuenow', '0');
   await tvVideo.evaluate((el) => delete el.play);
   await click(fakeTV, 'Enable playback');
   await expect(tvVideo).toHaveJSProperty('paused', false);
   await expect(tvVideo).toHaveJSProperty('muted', false);
   await expect(fakeTV.getByText('Unmute video')).toHaveCount(0);
+  await expect(progress).toHaveAttribute('aria-valuetext', '0:00 left');
+  await expect(progress).toHaveAttribute('aria-valuenow', '100');
   console.log('Host-controlled inline video, deferred metadata and TV playback permissions OK');
   await page.keyboard.press('n');
   await expect(fakeTV.locator('.tile')).toHaveCount(30);

@@ -8,7 +8,8 @@
 2. Click the intended value. A dash is unavailable. A **↻** marks a played card and triggers a confirmation to reopen it. Earlier scores remain in place.
 3. Verify that host and TV show the same question. The **Host only / Kun vært** answer belongs on the private screen. Use **Preview media / Se medie** there to inspect answer media privately.
 4. Audio and video start paused. Press **Play / Afspil** on the host or use **M**. Verify the clip plays inside the question on the TV. The host preview is muted. If the TV browser offers its own player, dismiss it. Use the quiz's **Unmute video / Slå videolyd til** if the video starts silently or **Enable playback / Aktivér afspilning** if playback is blocked. Use **Replay / Afspil igen** on the host to hear the start again. To pause, choose **Pause**. To seek, fill **Seconds / Sekunder** with the absolute position and click **Seek / Spol**.
-5. Check **Buzzers open / Buzzere åbne**. If the board uses manual opening, choose **Unlock / Lås op** at the requested time. **Lock / Lås** suspends buzzing. Unlocking while someone holds the turn releases it without scoring.
+5. For video and YouTube, check the bar below the video on the host and TV. **0:15 left / 0:15 tilbage** means 15 seconds remain in the selected clip. The bar appears once the end time is known, follows each screen's player and stops during a pause. Use the host controls to seek or replay.
+6. Check **Buzzers open / Buzzere åbne**. If the board uses manual opening, choose **Unlock / Lås op** at the requested time. **Lock / Lås** suspends buzzing. Unlocking while someone holds the turn releases it without scoring.
 
 ## Host controls
 

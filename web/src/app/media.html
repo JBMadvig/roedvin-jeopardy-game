@@ -36,6 +36,19 @@
     }
   }
 }
+@if (progress(); as clip) {
+  <div class="video-progress">
+    <div
+      role="progressbar"
+      [attr.aria-label]="t('Video playback', 'Videoafspilning')"
+      [attr.aria-valuenow]="clip.percent"
+      [attr.aria-valuetext]="clip.remaining"
+    >
+      <div [style.width.%]="clip.percent"></div>
+    </div>
+    <span>{{ clip.remaining }}</span>
+  </div>
+}
 @if (failed()) {
   <small role="alert">{{ t('Media unavailable', 'Mediet er ikke tilgængeligt') }}</small>
 } @else if (blocked()) {
