@@ -15,8 +15,10 @@
    - **Smart TV** — Open the displayed address ending in `/tv` in the TV browser. In **4-digit TV code / 4-cifret TV-kode** on the host, enter all four digits shown on the TV, including any leading zero. Select **Connect / Tilslut**. The code changes every two minutes. For an invalid or expired code, check the current digits. After six attempts within a minute, wait a minute.
    - **HDMI / AirPlay** — Select **Open live board / Åbn storskærm**. Move the new tab to the second screen. Keep the host tab private.
 3. Verify the green **TV connected / TV tilsluttet** button and matching game title on the TV. Select **Fullscreen / Fuld skærm** there. Interact with the TV before audio playback. If prompted, use **Enable sound / Slå lyd til** or **Enable playback / Aktivér afspilning**.
-4. During **Reconnecting… / Genopretter forbindelse…** wait for the state to return. Refreshing the same TV tab keeps the pairing. After an address change, open the current address and pair again. **New TV code / Ny TV-kode** on the TV leaves that game and prepares that tab for another.
+4. During **Reconnecting… / Genopretter forbindelse…** wait for the state to return. Refreshing the same TV tab keeps the pairing if session storage is allowed. If the TV shows four digits again, pair again. After an address change, open the current address and pair again. **New TV code / Ny TV-kode** on the TV leaves that game and prepares that tab for another.
 5. On the host, choose **TV connected / TV tilsluttet → Disconnect / Afbryd** (or **Disconnect all / Afbryd alle** for multiple displays). Verify **Connect TV / Tilslut TV** returns and connected TVs show new codes. Previous display links stop working. This leaves players connected. Turn off Wi-Fi sharing after play.
+
+If only the background appears, wait eight seconds. **TV view hasn’t started / TV-visningen starter ikke** shows the Tizen and Chromium versions when the browser provides them. Note those version numbers and reload the page. If it still fails, use **Open live board / Åbn storskærm** on the computer with HDMI or AirPlay. Share only the live board tab.
 
 ## Invite and start
 

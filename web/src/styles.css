@@ -492,6 +492,17 @@ app-media audio {
   transform: rotate(-3deg);
   border: var(--line);
 }
+.tv-help {
+  margin: 15vh auto;
+  width: 75%;
+  padding: 2rem;
+  text-align: center;
+  font-size: 1.4rem;
+}
+.tv app-room ~ .tv-help,
+.tv .top {
+  display: none;
+}
 body:has(app-room) .top {
   display: none;
 }
@@ -504,6 +515,7 @@ body:has(app-room) .top {
 }
 .board {
   grid-template-rows: auto repeat(var(--rows), minmax(44px, 1fr));
+  min-height: 60vh;
   min-height: 60dvh;
   gap: clamp(6px, 1vw, 18px);
 }
@@ -538,6 +550,24 @@ body:has(app-room) .top {
 }
 .stage .face {
   min-height: 40vh;
+}
+/* Older TV engines ignore container units and Tailwind's cascade layers. */
+@supports not (font-size: 1cqw) {
+  .tv .face p {
+    font-size: 3.5vw;
+  }
+  .tv .board .tile {
+    font-size: 3vw;
+  }
+  .tv .justify-center {
+    justify-content: center;
+  }
+  .tv .justify-between {
+    justify-content: space-between;
+  }
+  .tv .arena * {
+    box-sizing: border-box;
+  }
 }
 .invite {
   gap: 4vw;

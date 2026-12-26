@@ -32,6 +32,8 @@ In a live room or rehearsal choose **Connect TV**. For a Smart TV on the same tr
 
 For HDMI or AirPlay choose **Open live board** and move that tab to the other screen. Choose **TV connected → Disconnect** to revoke access for the room's displays. See [TV pairing and troubleshooting](docs/click-paths/host.md#connect-the-tv).
 
+On older TVs, allow eight seconds for startup. If the TV reports a startup problem, note any Tizen and Chromium versions shown and reload the page. A TV that blocks session storage needs a new pairing after a refresh.
+
 ## Game night
 
 Use **Present** before the event to check missing answers, files and internet dependencies. In Wi-Fi mode, scan the setup QR to verify a connection without joining. An owner or permitted creator can download a ZIP backup. Run the [physical playtest](docs/click-paths/setup.md#physical-playtest-for-another-day) with the actual phones and TV.
@@ -75,5 +77,7 @@ Use Node 24, npm and Google Chrome. The browser test creates a temporary Compose
 (cd web && npm ci && npm run build)
 ./scripts/test.sh
 ```
+
+Use `npm run build` for the TV-compatible production build. It disables Angular 22's final chunk optimization because that pass reintroduces optional chaining and logical assignments after downleveling. The Chrome 69 target is a best-effort syntax target for older TVs, outside Angular's official support range. The CLI warning is expected. Test on the actual TV before game night.
 
 The Angular UI takes visual cues from [Neobrutalism](https://www.neobrutalism.dev/). It uses local Space Grotesk and Bowlby One SC fonts, original SVG artwork and four effects generated with Sound.
