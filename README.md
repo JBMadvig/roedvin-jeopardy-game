@@ -56,7 +56,7 @@ Clip times are in seconds. End 0 means the end of the file. Press **Play** or **
 
 ## Persistence
 
-Use **Resume** on the board to continue a session. Phones reconnect in the same browser on the same origin. Clearing browser data loses that player’s key. The host can remove a player and invite them again. A session snapshots the board layout and questions when created. Uploaded files still belong to the board, so deleting the board removes its media.
+Expand **Resume (N)** on a board to continue by code or delete one or all listed sessions. Deleting sessions disconnects devices and erases their scores while keeping the board and uploads. Phones reconnect in the same browser on the same origin. Clearing browser data loses that player’s key. The host can remove a player and invite them again. A session snapshots the board layout and questions when created. Uploaded files still belong to the board, so deleting the board removes its media.
 
 Docker volumes `pb_data` (accounts, boards, ratings, uploads), `games` (live SQLite snapshots) and `caddy_data` (certificates) survive restarts. Stop the stack before backing up these volumes. **Do not run `docker compose down -v` on your game** unless you intend to erase them. Finished games leave the resume list immediately and are pruned on a subsequent room listing after 24 hours.
 

@@ -45,17 +45,17 @@
       }}
     </p>
   }
-  @if (error()) {
+  @if (error() && !pending()) {
     <p role="alert">{{ error() }}</p>
   }
   @if (!busy()) {
     <section class="shelf">
       @for (b of items(); track b.id; let i = $index) {
-        <article class="box stack">
+        <article class="box board-card">
           <div
             class="cover"
             [class]="'tone' + (i % 5)"
-            [style.grid-template-columns]="'repeat(' + b.width + ',1fr)'"
+            [style.grid-template-columns]="'repeat(' + b.headers.length + ',1fr)'"
           >
             @for (name of b.headers; track $index) {
               <b></b>
@@ -63,16 +63,30 @@
             @for (c of b.cells; track $index) {
               <i [class.filled]="c"></i>
             }
+            @if (b.extraColumns) {
+              <span
+                class="extra columns"
+                [attr.aria-label]="b.extraColumns + t(' more columns', ' ekstra kolonner')"
+              >
+                +{{ b.extraColumns }} {{ t('more', 'mere') }}
+              </span>
+            }
+            @if (b.extraRows) {
+              <span
+                class="extra rows"
+                [attr.aria-label]="b.extraRows + t(' more rows', ' ekstra rækker')"
+              >
+                +{{ b.extraRows }} {{ t('more', 'mere') }}
+              </span>
+            }
           </div>
-          <div>
-            <h3>{{ b.title }}</h3>
-            <small
+          <h3>{{ b.title }}</h3>
+          <div class="meta row justify-between">
+            <span
               >{{ b.width }} × {{ b.height }} ·
-              {{ b.shared ? t('Public', 'Offentligt') : t('Private', 'Privat') }}</small
+              {{ b.shared ? t('Public', 'Offentligt') : t('Private', 'Privat') }}</span
             >
-          </div>
-          @if (b.shared) {
-            <div class="row justify-between">
+            @if (b.shared) {
               <b>{{
                 b.votes
                   ? '★ ' + b.average.toFixed(1) + ' (' + b.votes + ')'
@@ -97,49 +111,79 @@
                   }
                 </div>
               }
-            </div>
-          }
-          <div class="row mt-auto">
-            <button class="btn lime" [routerLink]="['/setup', b.id]">
-              ▶ {{ t('Present', 'Præsenter') }}
-            </button>
-            @if (b.owner === user()) {
-              <a class="btn" [routerLink]="['/edit', b.id]">{{ t('Edit', 'Rediger') }}</a>
-              <button class="plain ml-auto" (click)="remove(b)">{{ t('Delete', 'Slet') }}</button>
             }
           </div>
-          @if (b.reusable || b.owner === user()) {
-            <div class="row">
-              <button class="btn blue" [disabled]="!!action()" (click)="copy(b.id)">
-                {{ t('Duplicate', 'Kopiér') }}
+          <div class="tools">
+            <div class="primary">
+              <button class="btn lime" [routerLink]="['/setup', b.id]">
+                ▶ {{ t('Present', 'Præsenter') }}
               </button>
-              <details>
-                <summary class="plain cursor-pointer">{{ t('Export', 'Eksportér') }}</summary>
-                <div class="row my-3">
-                  @for (format of formats; track format) {
-                    <button class="plain" [disabled]="!!action()" (click)="saveFile(b.id, format)">
-                      {{ format.toUpperCase() }}
-                    </button>
-                  }
-                </div>
-                <small>{{
-                  t('Only ZIP includes uploaded files.', 'Kun ZIP inkluderer uploadede filer.')
-                }}</small>
-              </details>
-              @if (action() === b.id) {
-                <b role="status">…</b>
+              @if (b.owner === user()) {
+                <a class="btn" [routerLink]="['/edit', b.id]">{{ t('Edit', 'Rediger') }}</a>
+              }
+              @if (b.reusable || b.owner === user()) {
+                <button class="btn blue" [disabled]="!!action()" (click)="copy(b.id)">
+                  {{ t('Duplicate', 'Kopiér') }}
+                </button>
               }
             </div>
-          } @else {
-            <small>{{ t('Play only', 'Kun til spil') }}</small>
-          }
-          @for (g of games(); track g.code) {
-            @if (b.id === g.board) {
-              <a class="btn purple" [routerLink]="['/host', g.code]"
-                >{{ t('Resume', 'Fortsæt') }} · {{ g.code }} →</a
-              >
+            @if (b.reusable || b.owner === user()) {
+              <div class="secondary">
+                <button
+                  class="btn"
+                  [disabled]="!!action()"
+                  (click)="open({ kind: 'export', board: b })"
+                >
+                  ↓ {{ t('Export', 'Eksportér') }}
+                </button>
+                @if (b.owner === user()) {
+                  <button
+                    class="btn danger"
+                    [disabled]="!!action()"
+                    (click)="open({ kind: 'delete', board: b })"
+                  >
+                    {{ t('Delete', 'Slet') }}
+                  </button>
+                }
+              </div>
+            } @else {
+              <small>{{ t('Play only', 'Kun til spil') }}</small>
             }
-          }
+            @if (action() === b.id && !pending()) {
+              <b role="status">{{ t('Working…', 'Arbejder…') }}</b>
+            }
+            @if (sessions().get(b.id); as codes) {
+              <details class="sessions">
+                <summary class="btn purple">
+                  {{ t('Resume', 'Fortsæt') }} ({{ codes.length }})
+                </summary>
+                @for (code of codes; track code) {
+                  <div class="session">
+                    <a class="btn" [routerLink]="['/host', code]"
+                      >{{ t('Resume', 'Fortsæt') }} · {{ code }} →</a
+                    >
+                    <button
+                      class="btn danger"
+                      [disabled]="!!action()"
+                      [attr.aria-label]="t('Delete session ', 'Slet session ') + code"
+                      (click)="open({ kind: 'sessions', board: b, codes: [code] })"
+                    >
+                      {{ t('Delete', 'Slet') }}
+                    </button>
+                  </div>
+                }
+                @if (codes.length > 1) {
+                  <button
+                    class="btn danger bulk"
+                    [disabled]="!!action()"
+                    (click)="open({ kind: 'sessions', board: b, codes })"
+                  >
+                    {{ t('Delete all sessions', 'Slet alle sessioner') }}
+                  </button>
+                }
+              </details>
+            }
+          </div>
         </article>
       }
       @if (!items().length) {
@@ -163,6 +207,84 @@
       }
     </section>
   }
+  <dialog
+    #boardDialog
+    class="box"
+    aria-labelledby="board-action"
+    (cancel)="action() && $event.preventDefault()"
+    (close)="pending.set(null); error.set('')"
+  >
+    @if (pending(); as request) {
+      <fieldset class="stack" [disabled]="!!action()">
+        @if (request.kind === 'export') {
+          <h2 id="board-action">{{ t('Export board', 'Eksportér spil') }}</h2>
+          <strong>{{ request.board.title }}</strong>
+          <p>
+            {{
+              t(
+                'All formats include host notes. Only ZIP includes uploaded files.',
+                'Alle formater indeholder værtsnoter. Kun ZIP inkluderer uploadede filer.'
+              )
+            }}
+          </p>
+          <div class="formats">
+            @for (format of formats; track format) {
+              <button
+                class="btn"
+                [class.blue]="format === 'zip'"
+                (click)="confirm(request, format)"
+              >
+                {{ format.toUpperCase() }}
+              </button>
+            }
+          </div>
+          <button class="btn" (click)="boardDialog.close()">{{ t('Cancel', 'Annuller') }}</button>
+        } @else {
+          @let multiple = request.kind === 'sessions' && request.codes.length > 1;
+          <h2 id="board-action">
+            {{
+              request.kind === 'delete'
+                ? t('Delete board?', 'Slet spil?')
+                : multiple
+                  ? t('Delete sessions?', 'Slet sessioner?')
+                  : t('Delete session?', 'Slet session?')
+            }}
+          </h2>
+          <strong>{{ request.board.title }}</strong>
+          @if (request.kind === 'sessions') {
+            <p class="codes">{{ request.codes.join(' · ') }}</p>
+            <p>
+              {{
+                t(
+                  'Connected devices will be disconnected and scores lost. The board and its media will be kept.',
+                  'Tilsluttede enheder afbrydes, og point går tabt. Spillet og dets medier bevares.'
+                )
+              }}
+            </p>
+          } @else {
+            <p>
+              {{
+                t(
+                  'This permanently deletes the board and its uploaded media, including files used by existing sessions.',
+                  'Spillet og alle uploadede medier slettes permanent, også filer der bruges i eksisterende sessioner.'
+                )
+              }}
+            </p>
+          }
+          <div class="row justify-between">
+            <button class="btn" (click)="boardDialog.close()">{{ t('Cancel', 'Annuller') }}</button>
+            <button class="btn red" (click)="confirm(request)">{{ t('Delete', 'Slet') }}</button>
+          </div>
+        }
+        @if (action()) {
+          <b role="status">{{ t('Working…', 'Arbejder…') }}</b>
+        }
+        @if (error()) {
+          <p role="alert">{{ error() }}</p>
+        }
+      </fieldset>
+    }
+  </dialog>
   <dialog #createDialog class="box">
     <form class="stack" (submit)="$event.preventDefault(); createDialog.close(); create()">
       <h2>{{ t('New board', 'Nyt spil') }}</h2>

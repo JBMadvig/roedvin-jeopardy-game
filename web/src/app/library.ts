@@ -1,9 +1,9 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { form, FormField } from '@angular/forms/signals';
 import { pb, rooms, t, user } from './common';
-import { blank, Board } from './board';
+import { blank, Board, Card } from './board';
 
 import { Transfer } from './transfer';
 import { duplicate, exportBoard } from './board-files';
@@ -20,7 +20,31 @@ interface Listing extends Pick<Board, 'id' | 'owner' | 'title' | 'reusable' | 'u
   votes: number;
   recent: number;
 }
-@Component({ imports: [Transfer, RouterLink, FormField], templateUrl: './library.html' })
+type BoardRef = Pick<Board, 'id' | 'title'>;
+type BoardAction = { board: BoardRef } & (
+  { kind: 'export' | 'delete' } | { kind: 'sessions'; codes: string[] }
+);
+
+function preview(width: number, height: number, cards?: Card[]) {
+  const columns = Math.min(width, 5);
+  const rows = Math.min(height, 5);
+  return {
+    headers: Array(columns),
+    cells: Array.from({ length: columns * rows }, (_, index) => {
+      if (!cards) return true;
+      const { question } = cards[Math.floor(index / columns) * width + (index % columns)];
+      return !!(question.text || question.kind);
+    }),
+    extraColumns: width - columns,
+    extraRows: height - rows,
+  };
+}
+
+@Component({
+  imports: [Transfer, RouterLink, FormField],
+  templateUrl: './library.html',
+  styleUrl: './library.css',
+})
 export class Library {
   t = t;
   user = user;
@@ -29,6 +53,16 @@ export class Library {
   trending = this.route.snapshot.routeConfig?.path === 'templates';
   shared = computed(() => this.trending || this.query().has('public'));
   games = signal<{ board: string; code: string }[]>([]);
+  sessions = computed(() => {
+    const groups = new Map<string, string[]>();
+    for (const { board, code } of this.games()) {
+      if (!groups.has(board)) groups.set(board, []);
+      groups.get(board)!.push(code);
+    }
+    return groups;
+  });
+  dialog = viewChild.required<ElementRef<HTMLDialogElement>>('boardDialog');
+  pending = signal<BoardAction | null>(null);
   boards = signal<Board[]>([]);
   templates = signal<Listing[]>([]);
   ratings = signal(new Map<string, Rating>());
@@ -44,16 +78,14 @@ export class Library {
       return publicBoards.map((b) => ({
         ...b,
         shared: true,
-        headers: Array(b.width),
-        cells: Array(b.width * b.height).fill(true),
+        ...preview(b.width, b.height),
       }));
     const summaries = new Map(community.map((s) => [s.id, s]));
     return this.boards().map((b) => ({
       ...b,
       width: b.content.columns.length,
       height: b.content.rows.length,
-      headers: b.content.columns,
-      cells: b.content.cards.map((c) => !!(c.question.text || c.question.kind)),
+      ...preview(b.content.columns.length, b.content.rows.length, b.content.cards),
       average: summaries.get(b.id)?.average ?? 0,
       votes: summaries.get(b.id)?.votes ?? 0,
     }));
@@ -128,21 +160,37 @@ export class Library {
   copy(id: string) {
     return this.run(id, async () => location.assign('/edit/' + (await duplicate(id))));
   }
-  saveFile(id: string, format: 'json' | 'csv' | 'zip') {
-    return this.run(id, () => exportBoard(id, format));
+  open(request: BoardAction) {
+    this.error.set('');
+    this.pending.set(request);
+    this.dialog().nativeElement.showModal();
   }
-  async remove(b: Pick<Board, 'id' | 'title'>) {
-    if (
-      !confirm(
-        t('Delete this board and its media?', 'Slet spillet og dets medier?') + ' ' + b.title,
-      )
-    )
-      return;
-    try {
-      await pb.collection('boards').delete(b.id);
-      await this.load();
-    } catch {
-      this.error.set(t('Delete failed.', 'Kunne ikke slette.'));
-    }
+  confirm(request: BoardAction, format?: 'json' | 'csv' | 'zip') {
+    const { id } = request.board;
+    return this.run(id, async () => {
+      if (request.kind === 'export') {
+        if (!format) return;
+        await exportBoard(id, format);
+      } else if (request.kind === 'sessions') {
+        const response = await fetch('/game/rooms/' + id, {
+          method: 'DELETE',
+          headers: { Authorization: pb.authStore.token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ codes: request.codes }),
+        });
+        if (!response.ok)
+          throw new Error(
+            t(
+              'Could not delete sessions. Refresh the list.',
+              'Kunne ikke slette sessioner. Genindlæs listen.',
+            ),
+          );
+        this.games.update((games) => games.filter((g) => !request.codes.includes(g.code)));
+      } else {
+        await pb.collection('boards').delete(id);
+        this.boards.update((all) => all.filter((board) => board.id !== id));
+        this.templates.update((all) => all.filter((board) => board.id !== id));
+      }
+      this.dialog().nativeElement.close();
+    });
   }
 }

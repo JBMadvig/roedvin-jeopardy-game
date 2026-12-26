@@ -21,7 +21,7 @@ From an open editor, **Import categories / Importér kategorier** adds columns t
 
 1. In **Mine**, **Community / Fællesskab** or **Trending templates / Populære skabeloner**, locate the exact article. **Play only / Kun til spil** means the owner has disabled copies and exports.
 2. Choose **Duplicate / Kopiér** to open an independent private copy. Check its new ID, title and media. Avoid repeating a click if the network is slow.
-3. For a file, expand **Export / Eksportér** and choose **JSON**, **CSV** or **ZIP**. Verify the download. All formats include host notes. Only ZIP bundles uploaded files. Links still need internet access.
+3. Select **Export / Eksportér**. Verify the title in the dialog and choose **JSON**, **CSV** or **ZIP**. The dialog closes when the download starts. On failure it stays open with an error. Verify the download. All formats include host notes. Only ZIP bundles uploaded files. Links still need internet access.
 
 ## Rate a shared board
 

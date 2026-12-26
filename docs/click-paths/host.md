@@ -5,7 +5,7 @@
 ## Open the correct session
 
 1. For a fresh game, choose **Present / Præsenter** on the board. The board needs at least one playable question. Presenting from the editor also saves changes. On [Game night setup](setup.md), check warnings and select **Present / Præsenter** or **Present anyway / Præsenter alligevel** to create the live room.
-2. To continue, choose **Resume / Fortsæt** with the matching six-digit code on that board instead. Finished sessions leave the resume list. If the code is missing, verify the account and board before creating anything.
+2. To continue, expand **Resume (N) / Fortsæt (N)** on the board, then choose **Resume / Fortsæt** with the matching six-digit code. Finished and deleted sessions leave the list. If the code is missing, verify the account and board before creating anything.
 3. Check `/host/<code>`, the board title and the lobby or current game state. Keep this screen private. It can show unrevealed answers.
 
 ## Connect the TV
