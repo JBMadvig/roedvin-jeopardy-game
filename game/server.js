@@ -26,7 +26,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS games (
 const read = db.prepare("SELECT state FROM games WHERE code = ?");
 const write = db.prepare("INSERT OR REPLACE INTO games VALUES (?, ?, ?, ?, ?)");
 const list = db.prepare(
-  "SELECT code,board FROM games WHERE owner = ? ORDER BY updated DESC",
+  "SELECT code,board FROM games WHERE owner = ? AND json_extract(state,'$.phase') != 'finished' ORDER BY updated DESC",
+);
+const deleteRooms = db.prepare(
+  "DELETE FROM games WHERE owner = ? AND board = ? AND code IN (SELECT value FROM json_each(?))",
 );
 const prune = db.prepare(
   "DELETE FROM games WHERE updated < ? AND json_extract(state,'$.phase') = 'finished'",
@@ -41,11 +44,14 @@ function load(code) {
   return JSON.parse(row.state);
 }
 
-// Keep the transition authoritative even if the host tab sleeps or disconnects.
 const returns = new Map();
-function scheduleReturn({ code, phase, deadline }) {
+function cancelReturn(code) {
   clearTimeout(returns.get(code));
   returns.delete(code);
+}
+// Keep the transition authoritative even if the host tab sleeps or disconnects.
+function scheduleReturn({ code, phase, deadline }) {
+  cancelReturn(code);
   if (phase !== "answer" || !deadline) return;
   const timer = setTimeout(
     () => {
@@ -84,6 +90,30 @@ async function pocket(path, token, method = "GET") {
 
 async function account(token) {
   return (await pocket("users/auth-refresh", token, "POST")).record.id;
+}
+
+async function removeSessions(req, owner, board) {
+  let body = "";
+  for await (const chunk of req) {
+    check(body.length + chunk.length <= 65536);
+    body += chunk;
+  }
+  const { codes } = JSON.parse(body);
+  check(Array.isArray(codes) && codes.length);
+  // Only remove the exact set the host confirmed, even if a new game has started.
+  const available = new Set(
+    list.all(owner).filter((room) => room.board === board).map((room) => room.code),
+  );
+  check(codes.every((code) => available.has(code)));
+  deleteRooms.run(owner, board, JSON.stringify(codes));
+  const removed = new Set(codes);
+  for (const code of removed) cancelReturn(code);
+  for (const client of sockets.clients) {
+    if (!removed.has(client.code)) continue;
+    client.code = undefined;
+    send(client, { error: "missing" });
+    client.close();
+  }
 }
 
 async function stream(req, res, code, secret, id, file) {
@@ -127,13 +157,13 @@ const server = createServer(async (req, res) => {
     res.setHeader("Content-Type", "application/json");
     if (req.url === "/game/rooms" && req.method === "GET") {
       prune.run(Date.now() - 86400000);
-      return res.end(
-        JSON.stringify(
-          list.all(owner).filter((r) => load(r.code).phase !== "finished"),
-        ),
-      );
+      return res.end(JSON.stringify(list.all(owner)));
     }
     const match = req.url.match(/^\/game\/(rooms|rehearsals)\/([a-z0-9]{15})$/);
+    if (req.method === "DELETE" && match?.[1] === "rooms") {
+      await removeSessions(req, owner, match[2]);
+      return res.writeHead(204).end();
+    }
     check(req.method === "POST" && match);
     const board = await pocket("boards/records/" + match[2], token);
     let code;
@@ -288,6 +318,7 @@ sockets.on("connection", (client, req) => {
   });
   let connecting = false;
   client.on("message", async (data) => {
+    if (client.readyState !== 1) return;
     try {
       const m = JSON.parse(data);
       if (connecting || client.role === "tv" || wifi.handle(client, m)) return;

@@ -191,7 +191,7 @@ export class Room implements OnDestroy {
       this.joining.set(false);
       if (error) {
         this.error.set(t(...(messages[error] || messages['invalid'])));
-        if (!this.connected() || error === 'removed') {
+        if (!this.connected() || error === 'removed' || error === 'missing') {
           if (this.player) localStorage.removeItem(this.key);
           this.g.set(undefined);
           this.connected.set(false);

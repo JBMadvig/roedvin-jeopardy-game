@@ -9,10 +9,13 @@ Use the [creator's authorization header](README.md#authenticate-as-the-intended-
 | Request | Result |
 | --- | --- |
 | `GET /game/rooms` | Array of `{code, board}` for this user's unfinished games, most recently updated first. Match both board ID and game code to resume. |
+| `DELETE /game/rooms/<boardId>` | Send JSON `{"codes":["123456","234567"]}` with the exact unfinished sessions to delete. Returns HTTP 204 with no body. |
 | `POST /game/rooms/<boardId>` | No body. Creates a fresh lobby and returns `{"code":"123456"}`. The caller must own the board or it must be shared. Play-only boards can be hosted without direct record access. |
 | `POST /game/rehearsals/<boardId>` | Same access and response as live creation. Starts on the board with Alex, Kim and Sam simulated. No live invitations or real players. |
 
 Keep the six-digit code as a string. There is no separate resume call. Connect to the existing code. Creating another room resets the starting state in a separate game. If creation times out, list rooms before retrying.
+
+Only the session host can delete their sessions, including on a shared board. Use a nonempty array of code strings and a JSON body up to 64 KiB. If any session is missing, finished, a rehearsal, hosted by another account or on another board, the entire request fails with HTTP 400. Refresh the list before trying again. Deletion permanently removes those snapshots and scores, cancels their answer timers and sends `{"error":"missing"}` to connected clients before closing their sockets. A paired TV requests a new PIN. The board and uploads remain available.
 
 A board with no playable cards returns HTTP 400 with `{"error":"empty"}`. Other invalid requests can return 400 with `invalid`. HTTP 401 with `login` can indicate failed authentication or a board the caller cannot host. Check access before retrying.
 
