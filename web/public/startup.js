@@ -2,28 +2,38 @@
 (function () {
   if (location.pathname === '/tv') {
     document.documentElement.classList.add('tv');
-    setTimeout(function () {
-      if (document.querySelector('app-room .arena')) return;
-      var da = /^da/i.test(navigator.language);
-      var engine = /(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent);
-      var platform = /Tizen[ /]([\d.]+)/i.exec(navigator.userAgent);
-      var help = document.createElement('section');
+    // Keep the status outside app-root. Bootstrap can clear that element
+    // before routing or the first render fails.
+    var help = document.getElementById('tv-start') || document.createElement('section');
+    if (!help.parentNode) document.body.appendChild(help);
+    var watch = new MutationObserver(function () {
+      if (!document.querySelector('app-room .arena .brand')) return;
+      watch.disconnect();
+      clearTimeout(timeout);
+      help.remove();
+    });
+    watch.observe(document.querySelector('app-root'), { childList: true, subtree: true });
+    var da = /^da/i.test(navigator.language);
+    var engine = /(?:Chrome|Chromium)\/(\d+)/.exec(navigator.userAgent);
+    var platform = /Tizen[ /]([\d.]+)/i.exec(navigator.userAgent);
+    var version = document.createElement('b');
+    version.textContent = [platform && 'Tizen ' + platform[1], engine && 'Chromium ' + engine[1]]
+      .filter(Boolean)
+      .join(' · ');
+    help.appendChild(version);
+    var timeout = setTimeout(function () {
       help.className = 'box tv-help';
       help.setAttribute('role', 'alert');
+      help.textContent = '';
       var title = document.createElement('h2');
       title.textContent = da ? 'TV-visningen starter ikke' : 'TV view hasn’t started';
       help.appendChild(title);
       var hint = document.createElement('p');
       hint.textContent = da
-        ? 'Genindlæs siden. Hvis det ikke hjælper, så vælg Åbn storskærm på computeren og brug HDMI eller AirPlay.'
-        : 'Reload this page. If it still fails, select Open live board on the computer and use HDMI or AirPlay.';
+        ? 'Vælg Åbn storskærm på computeren og brug HDMI eller AirPlay.'
+        : 'Select Open live board on the computer and use HDMI or AirPlay.';
       help.appendChild(hint);
-      var version = document.createElement('b');
-      version.textContent = [platform && 'Tizen ' + platform[1], engine && 'Chromium ' + engine[1]]
-        .filter(Boolean)
-        .join(' · ');
       help.appendChild(version);
-      document.querySelector('app-root').appendChild(help);
     }, 8000);
   }
 

@@ -106,6 +106,11 @@ export async function testInvite(page, browser, tv, code, shot) {
     // Exercise the real guest allowlist with missing TV APIs and denied storage.
     await guest.addInitScript(() => {
       if (location.pathname !== '/tv') return;
+      delete window.AbortController;
+      delete window.AbortSignal;
+      delete Array.prototype.flat;
+      delete Array.prototype.flatMap;
+      delete Promise.prototype.finally;
       delete Object.hasOwn;
       delete window.queueMicrotask;
       delete window.globalThis;
@@ -117,19 +122,24 @@ export async function testInvite(page, browser, tv, code, shot) {
         });
       }
     });
-    await guest.goto(origin + '/tv');
+    const response = await guest.goto(origin + '/tv?v=2');
+    expect(response.headers()['cache-control']).toBe('no-store');
+    await expect(guest).toHaveTitle('Rødvin Quiz · TV');
+    await expect(guest.locator('script[type=module]')).toHaveCount(0);
     await pairDisplay(page, guest, origin, shot);
+    await expect(guest.locator('#tv-start')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toBeVisible();
     await expect(guest.getByText(join)).toBeVisible();
     await expect(guest.getByRole('switch')).toHaveCount(0);
     await guest.getByRole('button', { name: 'New TV code' }).click();
     await expect(guest.locator('app-tv-code .digits b')).toHaveCount(4);
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toHaveCount(0);
-    await guest.route('**/main-*.js', (route) => route.abort());
+    await guest.route('**/tv-*.js', (route) => route.abort());
     await guest.reload();
+    await expect(guest.locator('#tv-start')).toContainText('Starting TV');
     await expect(guest.getByRole('alert')).toContainText('Chromium', { timeout: 12000 });
     await expect(guest.getByRole('alert')).toContainText('Open live board');
-    await guest.unroute('**/main-*.js');
+    await guest.unroute('**/tv-*.js');
     console.log('TV startup, storage-free pairing and browser recovery message OK');
     await guest.goto(join);
     await expect(guest.getByLabel('Nickname')).toBeVisible();

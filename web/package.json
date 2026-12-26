@@ -4,7 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "NG_BUILD_OPTIMIZE_CHUNKS=false ng build",
+    "build": "NG_BUILD_OPTIMIZE_CHUNKS=false ng build && ng build --configuration production,tv && node build-tv.mjs",
     "watch": "ng build --watch --configuration development",
     "e2e": "node e2e/party.mjs && node e2e/transfer.mjs"
   },
@@ -39,6 +39,9 @@
     "@types/papaparse": "5.5.3",
     "@types/qrcode": "^1.5.6",
     "@types/youtube": "^0.3.0",
+    "abortcontroller-polyfill": "1.7.8",
+    "core-js": "3.51.0",
+    "esbuild": "0.28.2",
     "prettier": "^3.10.3",
     "typescript": "~6.0.2"
   }

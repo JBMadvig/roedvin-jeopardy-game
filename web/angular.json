@@ -71,6 +71,15 @@
               ],
               "outputHashing": "all"
             },
+            "tv": {
+              "browser": "src/tv.ts",
+              "outputPath": "dist/tv",
+              "outputHashing": "none",
+              "assets": [],
+              "styles": [],
+              "index": false,
+              "allowedCommonJsDependencies": ["qrcode", "core-js", "abortcontroller-polyfill"]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,

@@ -85,7 +85,8 @@ export class Media implements OnDestroy {
         .then(() => {
           if (!active) return;
           const mount = document.createElement('div');
-          frame.replaceChildren(mount);
+          frame.textContent = '';
+          frame.appendChild(mount);
           player = new YT.Player(mount, {
             videoId: id,
             width: '100%',
