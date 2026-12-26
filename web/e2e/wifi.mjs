@@ -103,6 +103,20 @@ export async function testInvite(page, browser, tv, code, shot) {
     await expect(button).toBeChecked();
     const join = origin + '/play/' + code;
     await expect(tv.getByText(join)).toBeVisible();
+    // Exercise the real guest allowlist with missing TV APIs and denied storage.
+    await guest.addInitScript(() => {
+      if (location.pathname !== '/tv') return;
+      delete Object.hasOwn;
+      delete window.queueMicrotask;
+      delete window.globalThis;
+      for (const key of ['localStorage', 'sessionStorage']) {
+        Object.defineProperty(window, key, {
+          get() {
+            throw new DOMException('Storage denied', 'SecurityError');
+          },
+        });
+      }
+    });
     await guest.goto(origin + '/tv');
     await pairDisplay(page, guest, origin, shot);
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toBeVisible();
@@ -111,6 +125,12 @@ export async function testInvite(page, browser, tv, code, shot) {
     await guest.getByRole('button', { name: 'New TV code' }).click();
     await expect(guest.locator('app-tv-code .digits b')).toHaveCount(4);
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toHaveCount(0);
+    await guest.route('**/main-*.js', (route) => route.abort());
+    await guest.reload();
+    await expect(guest.getByRole('alert')).toContainText('Chromium', { timeout: 12000 });
+    await expect(guest.getByRole('alert')).toContainText('Open live board');
+    await guest.unroute('**/main-*.js');
+    console.log('TV startup, storage-free pairing and browser recovery message OK');
     await guest.goto(join);
     await expect(guest.getByLabel('Nickname')).toBeVisible();
   } finally {
