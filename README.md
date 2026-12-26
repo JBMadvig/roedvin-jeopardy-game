@@ -32,7 +32,7 @@ In a live room or rehearsal choose **Connect TV**. For a Smart TV on the same tr
 
 For HDMI or AirPlay choose **Open live board** and move that tab to the other screen. Choose **TV connected → Disconnect** to revoke access for the room's displays. See [TV pairing and troubleshooting](docs/click-paths/host.md#connect-the-tv).
 
-The dedicated page has the tab title **Rødvin Quiz · TV**. If an older TV still shows the previous background alone, open the same address ending in `/tv?v=2` to bypass cached HTML. After eight seconds a startup failure shows help and available Tizen and Chromium versions. A TV that blocks session storage needs a new pairing after a refresh.
+If the TV cannot establish a WebSocket, the display automatically tries a read-only HTTP stream. Leave the tab open during connection. The dedicated page has the tab title **Rødvin Quiz · TV**. If an older TV still shows the previous background alone, open the same address ending in `/tv?v=3` to bypass cached HTML. After eight seconds a startup failure shows help and available Tizen and Chromium versions. A TV that blocks session storage needs a new pairing after a refresh.
 
 ## Game night
 

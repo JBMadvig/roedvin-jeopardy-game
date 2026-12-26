@@ -49,6 +49,11 @@ export async function pairDisplay(host, tv, origin, shot) {
 
 export async function testDisplay(host, tv, shot) {
   await pairDisplay(host, tv, undefined, shot);
+  // Reuse the paired display credential over HTTP when WebSockets stop working.
+  // The rest of the live game covers revocation, media commands and a service restart.
+  await tv.addInitScript(() => {
+    delete window.WebSocket;
+  });
   await tv.reload();
   await expect(tv.getByText('Friday Night')).toBeVisible();
   await connected(host).click();

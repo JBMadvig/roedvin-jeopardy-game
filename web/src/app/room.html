@@ -500,6 +500,10 @@
       </button>
     </form>
   } @else if (!error()) {
-    <strong>{{ t('Connecting…', 'Opretter forbindelse…') }}</strong>
+    <strong>{{
+      tvHttp()
+        ? t('Trying an HTTP connection…', 'Prøver at oprette forbindelse via HTTP…')
+        : t('Connecting…', 'Opretter forbindelse…')
+    }}</strong>
   }
 </main>

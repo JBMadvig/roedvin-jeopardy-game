@@ -6,6 +6,7 @@ import { avatars, da, gameSocket, pb, t, tvSession } from './common';
 import { Side } from './board';
 import { Face } from './face';
 import { WifiStatus, WifiSwitch } from './wifi-switch';
+import { connectTv } from './tv-connection';
 import { TvCode } from './tv-code';
 import { TvConnect } from './tv-connect';
 import { Playback } from './media';
@@ -112,6 +113,8 @@ export class Room implements OnDestroy {
   sound = signal(true);
   privateAnswer = signal(false);
   socket?: WebSocket;
+  private stopTv?: () => void;
+  tvHttp = signal(false);
   retry?: ReturnType<typeof setTimeout>;
   stopped = false;
   constructor() {
@@ -140,30 +143,8 @@ export class Room implements OnDestroy {
     if (this.joining()) return;
     this.error.set('');
     this.joining.set(true);
-    const ws = (this.socket = gameSocket());
-    ws.onopen = () => {
-      if (this.pairingPage && !this.secret) {
-        ws.send(JSON.stringify({ role: 'tv' }));
-        return;
-      }
-      const token = this.host
-        ? pb.authStore.token
-        : this.display
-          ? this.secret
-          : localStorage.getItem(this.key);
-      const { name, avatar } = this.input();
-      ws.send(
-        JSON.stringify({
-          role: this.host ? 'host' : this.display ? 'display' : 'player',
-          token,
-          name,
-          avatar,
-          code: this.code,
-        }),
-      );
-    };
-    ws.onmessage = (e) => {
-      const data = JSON.parse(e.data);
+    const receive = (raw: string) => {
+      const data = JSON.parse(raw);
       const { state, event, error, id, key, origin, wifi, network } = data;
       if (data.tvResult) {
         this.tvDialog()?.result(data.tvResult);
@@ -195,8 +176,11 @@ export class Room implements OnDestroy {
           if (this.player) localStorage.removeItem(this.key);
           this.g.set(undefined);
           this.connected.set(false);
-          ws.onclose = null;
-          ws.close();
+          this.stopTv?.();
+          if (this.socket) {
+            this.socket.onclose = null;
+            this.socket.close();
+          }
         }
         return;
       }
@@ -218,11 +202,44 @@ export class Room implements OnDestroy {
       }
       if (state) this.receive(state, event);
     };
-    ws.onclose = () => {
+    const disconnected = () => {
       this.tvPin.set('');
       this.joining.set(false);
       this.connected.set(false);
       if (!this.stopped) this.retry = setTimeout(() => this.connect(), 1200);
+    };
+    if (this.pairingPage) {
+      this.tvHttp.set(false);
+      const hello = this.secret
+        ? { role: 'display', code: this.code, token: this.secret }
+        : { role: 'tv' };
+      this.stopTv = connectTv(
+        JSON.stringify(hello),
+        receive,
+        () => this.tvHttp.set(true),
+        disconnected,
+      );
+      return;
+    }
+    const ws = (this.socket = gameSocket());
+    ws.onmessage = (event) => receive(event.data);
+    ws.onclose = disconnected;
+    ws.onopen = () => {
+      const token = this.host
+        ? pb.authStore.token
+        : this.display
+          ? this.secret
+          : localStorage.getItem(this.key);
+      const { name, avatar } = this.input();
+      ws.send(
+        JSON.stringify({
+          role: this.host ? 'host' : this.display ? 'display' : 'player',
+          token,
+          name,
+          avatar,
+          code: this.code,
+        }),
+      );
     };
   }
   receive(state: State, event: string) {
@@ -349,6 +366,7 @@ export class Room implements OnDestroy {
     this.stopped = true;
     clearInterval(this.tick);
     clearTimeout(this.retry);
+    this.stopTv?.();
     this.socket?.close();
   }
 }

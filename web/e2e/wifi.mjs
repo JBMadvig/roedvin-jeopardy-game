@@ -106,6 +106,8 @@ export async function testInvite(page, browser, tv, code, shot) {
     // Exercise the real guest allowlist with missing TV APIs and denied storage.
     await guest.addInitScript(() => {
       if (location.pathname !== '/tv') return;
+      // Model a TV that can load HTML but refuses WebSocket connections.
+      delete window.WebSocket;
       delete window.AbortController;
       delete window.AbortSignal;
       delete Array.prototype.flat;
@@ -122,7 +124,14 @@ export async function testInvite(page, browser, tv, code, shot) {
         });
       }
     });
-    const response = await guest.goto(origin + '/tv?v=2');
+    const response = await guest.goto(origin + '/tv?v=3');
+    expect(response.headers()['content-security-policy']).toContain(
+      "connect-src 'self' ws://127.0.0.1:8789/game/socket;",
+    );
+    for (const role of ['host', 'helper', 'player']) {
+      const denied = await guest.request.post(origin + '/game/tv', { data: { role } });
+      expect(denied.status()).toBe(400);
+    }
     expect(response.headers()['cache-control']).toBe('no-store');
     await expect(guest).toHaveTitle('Rødvin Quiz · TV');
     await expect(guest.locator('script[type=module]')).toHaveCount(0);
@@ -131,6 +140,7 @@ export async function testInvite(page, browser, tv, code, shot) {
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toBeVisible();
     await expect(guest.getByText(join)).toBeVisible();
     await expect(guest.getByRole('switch')).toHaveCount(0);
+    console.log('TV pairing and live invitation over HTTP without WebSocket OK');
     await guest.getByRole('button', { name: 'New TV code' }).click();
     await expect(guest.locator('app-tv-code .digits b')).toHaveCount(4);
     await expect(page.getByRole('button', { name: /TV connected.*2/ })).toHaveCount(0);

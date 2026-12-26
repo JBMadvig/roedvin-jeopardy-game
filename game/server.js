@@ -1,3 +1,4 @@
+import { tvStream } from "./tv-stream.js";
 import { tvPairing } from "./tv.js";
 import { wifiController } from "./wifi.js";
 import { createServer } from "node:http";
@@ -108,7 +109,7 @@ async function removeSessions(req, owner, board) {
   deleteRooms.run(owner, board, JSON.stringify(codes));
   const removed = new Set(codes);
   for (const code of removed) cancelReturn(code);
-  for (const client of sockets.clients) {
+  for (const client of clients) {
     if (!removed.has(client.code)) continue;
     client.code = undefined;
     send(client, { error: "missing" });
@@ -147,6 +148,12 @@ async function stream(req, res, code, secret, id, file) {
 const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   try {
+    if (req.url === "/game/tv") {
+      return await tvStream(req, res, (client, hello) => {
+        track(client);
+        return connect(client, hello);
+      });
+    }
     const file = req.url.match(
       /^\/game\/media\/(\d{6})\/([a-f0-9-]+)\/([a-z0-9]{15})\/([\w.-]+)$/i,
     );
@@ -195,18 +202,20 @@ function send(client, data) {
 }
 
 const tv = tvPairing(send);
-const wifi = wifiController(sockets.clients, send);
+// Include read-only HTTP screens in all room broadcasts and revocations.
+const clients = new Set();
+const wifi = wifiController(clients, send);
 
 function broadcast(g, event) {
   const online = new Set();
   let screens = 0;
-  for (const client of sockets.clients) {
+  for (const client of clients) {
     if (client.code !== g.code || client.readyState !== 1) continue;
     if (client.role === "player") online.add(client.id);
     if (client.role === "display") screens++;
   }
   const views = new Map();
-  for (const client of sockets.clients) {
+  for (const client of clients) {
     if (client.code !== g.code) continue;
     if (
       client.role === "player" &&
@@ -290,17 +299,10 @@ async function connect(client, m) {
   broadcast(g);
 }
 
-sockets.on("connection", (client, req) => {
-  wifi.register(client, req);
-  client.alive = true;
-  client.on("pong", () => (client.alive = true));
-  client.on("error", () => client.terminate());
-  if (
-    req.headers.origin &&
-    URL.parse(req.headers.origin)?.host !== req.headers.host
-  )
-    return client.close();
+function track(client) {
+  clients.add(client);
   client.on("close", () => {
+    clients.delete(client);
     const test = client.test;
     if (test?.host === client) {
       checks.delete(test.key);
@@ -316,6 +318,19 @@ sockets.on("connection", (client, req) => {
     )
       broadcast(load(client.code));
   });
+}
+
+sockets.on("connection", (client, req) => {
+  wifi.register(client, req);
+  client.alive = true;
+  client.on("pong", () => (client.alive = true));
+  client.on("error", () => client.terminate());
+  if (
+    req.headers.origin &&
+    URL.parse(req.headers.origin)?.host !== req.headers.host
+  )
+    return client.close();
+  track(client);
   let connecting = false;
   client.on("message", async (data) => {
     if (client.readyState !== 1) return;
@@ -355,7 +370,7 @@ sockets.on("connection", (client, req) => {
         // Revoke both the reconnect credential and access to current media.
         g.display = randomUUID();
         save(g);
-        for (const screen of sockets.clients) {
+        for (const screen of clients) {
           if (screen.role !== "display" || screen.code !== g.code) continue;
           send(screen, { tvDisconnected: true });
           screen.close();
@@ -390,7 +405,7 @@ sockets.on("connection", (client, req) => {
 });
 
 setInterval(() => {
-  const active = new Set([...sockets.clients].map((c) => c.code));
+  const active = new Set([...clients].map((c) => c.code));
   for (const [code, r] of rehearsals) {
     if (!active.has(code) && Date.now() - r.updated > 3600000)
       rehearsals.delete(code);
