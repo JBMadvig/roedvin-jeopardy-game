@@ -39,7 +39,13 @@
           (click)="fullscreen()"
           [attr.aria-label]="t('Fullscreen', 'Fuld skærm')"
         >
-          ⛶
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path
+              d="M8 2H2v6m10-6h6v6M2 12v6h6m4 0h6v-6"
+              stroke="currentColor"
+              stroke-width="2.5"
+            />
+          </svg>
         </button>
       }
       <button class="btn" (click)="language()">{{ da() ? 'EN' : 'DA' }}</button>

@@ -398,6 +398,7 @@ app-face {
 app-media {
   width: 100%;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   gap: 10px;
 }
@@ -414,6 +415,31 @@ app-media audio {
 .frame {
   width: min(100%, 75vh);
   aspect-ratio: 16/9;
+}
+.video-progress {
+  display: flex;
+  align-items: center;
+  width: 75vh;
+  max-width: 100%;
+  color: var(--ink);
+  font:
+    700 1.1rem/1.2 'Space Grotesk Variable',
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.video-progress [role='progressbar'] {
+  flex: 1;
+  height: 14px;
+  margin-right: 12px;
+  border: var(--line);
+  border-radius: 8px;
+  background: var(--ink);
+  overflow: hidden;
+}
+.video-progress [role='progressbar'] > div {
+  height: 100%;
+  background: var(--yellow);
 }
 .matrix {
   display: grid;
@@ -550,26 +576,114 @@ body:has(app-room) .top {
 .stage .face {
   min-height: 40vh;
 }
-/* Older TV engines ignore container units and Tailwind's cascade layers. */
-@supports not (font-size: 1cqw) {
-  .tv .frame {
-    width: 75vh;
-    height: 42vh;
+.tv .arena {
+  padding: 2vh 3vw 3vh;
+}
+.tv .arena,
+.tv .stage {
+  gap: 2vh;
+}
+.tv .stage .face {
+  padding: 0;
+}
+.tv .stage video,
+.tv .frame {
+  max-height: 36vh;
+}
+.tv .video-progress,
+.tv .frame {
+  width: 64vh;
+}
+@media (max-height: 680px) {
+  .tv .stage .winner {
+    font-size: 1.25rem;
+    padding: 6px 12px;
   }
-  .tv .face p {
-    font-size: 3.5vw;
+  .tv .btn,
+  .tv .score {
+    padding: 5px 12px;
+  }
+}
+/* Older TV engines ignore cascade layers, clamp(), container units and flex gap. */
+@supports not (font-size: 1cqw) {
+  .tv body,
+  .tv h1,
+  .tv h2,
+  .tv h3,
+  .tv p {
+    margin: 0;
+  }
+  .tv .arena,
+  .tv .arena * {
+    box-sizing: border-box;
+    gap: 0;
+  }
+  .tv .brand,
+  .tv button {
+    color: var(--ink);
+    text-decoration: none;
+  }
+  .tv .plain,
+  .tv .btn {
+    font: 700 1rem/1.2 sans-serif;
+  }
+  .tv .plain {
+    border: 0;
+    background: transparent;
+    text-decoration: underline;
+  }
+  .tv .stack > * + * {
+    margin-top: 2vh;
+  }
+  .tv .row > * + *,
+  .tv .digits > * + * {
+    margin-left: 14px;
+  }
+  .tv .invite {
+    padding: 4vh 3vw;
+  }
+  .tv .invite > .stack {
+    margin-left: 4vw;
+  }
+  .tv .invite img {
+    width: 37vh;
+  }
+  .tv h1 {
+    font-size: 4vw;
+  }
+  .tv .invite h2 {
+    font-size: 2.4vw;
+  }
+  .tv .heading {
+    font: bold 1.8vw/1.1 sans-serif;
+  }
+  .tv .board > * {
+    margin: 0.5vw;
   }
   .tv .board .tile {
     font-size: 3vw;
+    -webkit-text-fill-color: currentColor;
+  }
+  .tv .face p {
+    font-size: 3vw;
+  }
+  .tv app-media {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .tv p + app-media,
+  .tv app-media > * + * {
+    margin-top: 1.5vh;
+  }
+  .tv .frame {
+    height: 36vh;
   }
   .tv .justify-center {
     justify-content: center;
   }
   .tv .justify-between {
     justify-content: space-between;
-  }
-  .tv .arena * {
-    box-sizing: border-box;
   }
 }
 @supports not (display: grid) {
