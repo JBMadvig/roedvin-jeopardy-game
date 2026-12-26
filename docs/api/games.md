@@ -89,14 +89,16 @@ Send commands only after the relevant state arrives. The examples below use illu
 | Host | `{"type":"wrong","epoch":8}` | Applies penalty and retry rules. Reopens buzzing if anyone can try again. Otherwise it reveals the answer and starts auto-return. |
 | Host | `{"type":"correct","epoch":8}` | Awards the responder the card value and switches to `answer`. |
 | Host | `{"type":"reveal"}` | Reveals the answer without changing scores. |
-| Host | `{"type":"skip"}` or `{"type":"continue"}` | Marks the card used and returns to `board`. Leaving a question directly counts as a skip. Continuing after the answer preserves the outcome. Both clear `blocked`. |
+| Host | `{"type":"skip"}` or `{"type":"continue"}` | Marks the card used and returns to `board` or ends live play on the last playable card. Leaving a question directly counts as a skip. Continuing after the answer preserves the outcome. Both clear `blocked`. |
 | Host | `{"type":"media","position":12.5,"playing":true}` | Plays from an absolute position in seconds. Use false to pause at that position. Replay from the side's start time. |
 | Host | `{"type":"adjust","id":"<playerId>","delta":-50}` | Adds a signed integer to the player's score, up to 100,000 in either direction. |
 | Host | `{"type":"undo"}` | When `canUndo` is true, reverses the last score decision. Adjudication undo can also restore a question and responder. |
 | Host | `{"type":"remove","id":"<playerId>"}` | Removes the player and score, clears undo and disconnects that player's sockets. Reveals the answer if only blocked players remain on the question. |
 | Host | `{"type":"finish"}` | Ends play, closes invitations and sets `phase` to `finished`. Rank the players by score descending, with equal scores sharing a rank. |
 
-Entering `answer` starts auto-return, including when all players are blocked. At expiry the server marks the card used and broadcasts `event: "continue"` with the board state, even if the host disconnected. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored.
+Entering `answer` starts auto-return, including when all players are blocked. At expiry the server advances the card even if the host disconnected. Normally it broadcasts `event: "continue"` with the board state. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored.
+
+When a skip, manual advance or timer expiry leaves no available unused cards in a live game, the server broadcasts `event: "finish"` with `phase: "finished"`. Empty slots are ignored. Both automatic and explicit finishes close invitations, clear undo and remove the game from the resume list. Rehearsals return to the board even after the last card.
 
 Player presence is determined from open sockets. Reconnection restores the same player with their key. Heartbeat detection can lag a disconnect. During an invitation, the timer is suspended and only invitation, lobby start, player management, timer and finish commands are accepted. When paused, resume before issuing live commands.
 

@@ -141,6 +141,13 @@ try {
   await expect(page.locator('.cdk-drag-preview')).toHaveCount(0);
   await expect(page.locator('.tile').nth(1)).toContainText('Which fruit');
   await expect(page.locator('.tile').first()).toContainText('50');
+  await page.getByLabel('Category 2', { exact: true }).fill('Kølerkildekøbing');
+  await page.locator('.tile').first().click();
+  await page.getByLabel('Text', { exact: true }).fill('Last question');
+  await click(page, 'Answer');
+  await expect(page.getByLabel('Text', { exact: true })).toHaveValue('');
+  await page.getByLabel('Text', { exact: true }).fill('Last answer');
+  await click(page, 'Apply card');
   await click(page, 'Save');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await shot(page, 'edit');
@@ -189,6 +196,8 @@ try {
   await expect(fakeTV.locator('.picked')).toHaveCount(1);
   await expect(page.locator('.picked')).toHaveCount(1);
   await page.keyboard.press('r');
+  await expect(page.locator('.stage')).toBeVisible();
+  await page.getByLabel('Jump to question').selectOption('1');
   await fakeTV.getByText('Which fruit is yellow?').waitFor();
   await expect(fakeTV.getByText(/plantain/)).toHaveCount(0);
   await page.getByText(/plantain/).waitFor();
@@ -374,8 +383,26 @@ try {
     await b.getByText('250 pts').waitFor();
   }
   await page.reload();
-  await expect(page.getByText('All cards played!')).toBeVisible({ timeout: 8000 });
-  await expect(tv.locator('.tile')).toHaveCount(30);
+  for (const screen of [page, tv]) {
+    await expect(screen.locator('.tile')).toHaveCount(30, { timeout: 8000 });
+    await expect(screen.locator('.score b')).toHaveText(['250', '0']);
+    await expect(screen.locator('.score strong')).toHaveText([/Berry/, /Apple/]);
+    await expect(screen.locator('.heading').first()).not.toHaveClass(/complete/);
+    const category = screen.locator('.heading').nth(1);
+    await expect(category).toHaveClass(/complete/);
+    await expect(screen.locator('.heading:nth-child(2) + .spent-line')).toBeVisible();
+    await expect
+      .poll(() =>
+        category
+          .locator('span')
+          .evaluate(
+            (label) =>
+              label.scrollWidth <= label.clientWidth &&
+              label.clientHeight <= Math.ceil(parseFloat(getComputedStyle(label).lineHeight)),
+          ),
+      )
+      .toBe(true);
+  }
   const resultTile = tv.locator('.tile').nth(1);
   await expect(resultTile).toHaveText('✓');
   await expect(tv.locator('.score.blocked')).toHaveCount(0);
@@ -394,11 +421,19 @@ try {
   await page.getByText(/Correct/).click();
   await b.getByText('250 pts').waitFor();
   await page.getByText(/Continue/).click();
-  await page.getByText('All cards played!').waitFor();
-  page.once('dialog', (d) => d.accept());
-  await click(page, 'End game');
-  await tv.getByText(/Final scores/).waitFor();
-  await expect(tv.locator('.results .box').first()).toContainText('Berry');
+  await page.locator('.tile').first().click();
+  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  await expect(tv.getByText('Last answer')).toBeVisible();
+  await expect(page.getByText('Continue →', { exact: true })).toBeVisible();
+  await autoReturn.selectOption('1');
+  for (const screen of [page, tv, a, b]) {
+    await expect(screen.getByText(/Final scores/)).toBeVisible();
+    const first = screen.locator('.results .box').first();
+    await expect(first).toContainText('Berry');
+    await expect(first.locator('.avatar')).toHaveText('⚡');
+    await expect(first.locator('.avatar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  }
+  console.log('Category fit, completed columns, leader order and automatic final scores OK');
   await shot(tv, 'results');
   await click(page, 'Back to boards');
   await expect(page.getByText(/Resume/)).toHaveCount(0);

@@ -14,6 +14,7 @@
 1. Watch the TV for the question. The phone shows the category, points and buzzer. Wait for **Ready to buzz! / Klar til at buzze!** and an enabled **BUZZ!** button.
 2. Press once. The server awards the turn to the first valid buzz it receives. The winner sees **You’re first! Answer out loud. / Du var først! Svar højt.** Other players see the responder's name.
 3. Wait for the [host's decision](round.md). By default a wrong answer locks that player out for the rest of the card. The next eligible player can then buzz. When nobody has another attempt, watch the TV for the answer. Check the personal score after the decision.
+4. When the last card ends, verify **Final scores / Slutresultat** on the phone. The highest score appears first and tied players share their rank and colour.
 
 With a timer, time starts on a winning buzz. **Time’s up / Tiden er gået** leaves the turn with the responder until the host decides. **Game paused / Spillet er sat på pause** disables buzzing until the host resumes.
 

@@ -207,6 +207,8 @@ const clients = new Set();
 const wifi = wifiController(clients, send);
 
 function broadcast(g, event) {
+  if (g.phase === "finished" && (event === "continue" || event === "skip"))
+    event = "finish";
   const online = new Set();
   let screens = 0;
   for (const client of clients) {

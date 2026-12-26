@@ -40,7 +40,9 @@ Use **Present** before the event to check missing answers, files and internet de
 
 **Rehearse** opens a practice board with synthetic players. Jump to any question, simulate a buzz and use real scoring and playback controls. Reset the practice session anytime. It stays in memory, separate from saved games. The host can see card notes during play. Notes are included in exports and copies.
 
-**Shortcuts** lists host keys. Use **P** to pause or resume and **R** to open a random remaining question. **Answer timer** starts after a winning buzz. It defaults to off and leaves scoring to the host when time runs out. **Auto-return** brings everyone back to the board five seconds after **Correct**, **Reveal answer** or the last eligible player’s wrong answer. Players who cannot retry appear in grey. The TV shows **×** if the host skips a card or everyone runs out of attempts. Adjust it per room, choose **Off** to wait for the host, or press **Continue** to advance early. See [running a round](docs/click-paths/round.md).
+**Shortcuts** lists host keys. Use **P** to pause or resume and **R** to open a random remaining question. **Answer timer** starts after a winning buzz. It defaults to off and leaves scoring to the host when time runs out. **Auto-return** shows the answer for five seconds after **Correct**, **Reveal answer** or the last eligible player’s wrong answer. Change the delay per room, choose **Off** to wait for the host, or press **Continue** to advance early. Advancing past the last playable card ends a live game and shows final scores on all devices. Skipping that card ends the game immediately.
+
+Players who cannot retry appear in grey. Host and TV list the leader first and cross out completed categories. The TV marks skips and exhausted attempts with **×**. See [running a round](docs/click-paths/round.md).
 
 ## Bring your own questions
 

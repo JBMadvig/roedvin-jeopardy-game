@@ -121,6 +121,13 @@ function startReturn(g) {
   else g.deadline = Date.now() + ms;
 }
 
+function finish(g) {
+  g.phase = "finished";
+  g.invite = false;
+  delete g.undo;
+  gate(g, false);
+}
+
 function showAnswer(g) {
   gate(g, false);
   g.phase = "answer";
@@ -354,6 +361,11 @@ export function host(g, m) {
       g.done.push(g.index);
       g.blocked = [];
       g.index = -1;
+      if (
+        !g.rehearsal &&
+        g.grid.every((card, i) => !card.available || g.done.includes(i))
+      )
+        return finish(g);
       g.phase = "board";
       gate(g, false);
       break;
@@ -393,10 +405,7 @@ export function host(g, m) {
       g.play = { playing: !!m.playing, position: m.position, at: Date.now() };
       break;
     case "finish":
-      g.phase = "finished";
-      g.invite = false;
-      gate(g, false);
-      break;
+      return finish(g);
     default:
       throw new Error("invalid");
   }

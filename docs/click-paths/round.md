@@ -36,14 +36,14 @@ Wait for the named responder before awarding points. Check the host and TV agree
 | **Wrong / Forkert** | The board settings determine penalties and retries. The host and TV show blocked players in grey. If everyone is blocked, the card flips to a neutral background with **No correct answers / Ingen rigtige svar** and the usual auto-return delay. With retries enabled, buzzing stays open. |
 | **Correct / Rigtigt** | The responder gains the card value. The TV reveals the answer. Check the score and the countdown on **Continue / Fortsæt**. |
 | **Reveal answer / Vis svar** | The TV reveals the answer without awarding points. The same auto-return setting applies. |
-| **Skip / Spring over** | The grid returns immediately without an award. The TV shows **×** for skips and exhausted attempts, **✓** for correct or manually revealed cards. The host retains **↻** to reopen a card. |
+| **Skip / Spring over** | Advances immediately without an award. Skipping the last playable card ends live play. The TV shows **×** for skips and exhausted attempts, **✓** for correct or manually revealed cards. The host retains **↻** to reopen a card. |
 | **Adjust points / Juster point** | In the intended player's row, choose **±** and enter a signed change such as `-50`. Verify the new total. |
 | **Undo score / Fortryd point** | Reverses the last available scoring decision. An adjudication can restore the earlier question and responder. A manual correction changes only the score. Check the turn and totals before continuing. |
 
-At zero the server marks the card played and returns everyone to the board. To return earlier, click **Continue / Fortsæt** or press **N**. In manual mode use one of these actions to advance. Pausing or opening invitations freezes the countdown. Undoing a correct decision restores the question and cancels that return.
+At zero the server marks the card played and returns everyone to the board if there are questions left. To return earlier, click **Continue / Fortsæt** or press **N**. In manual mode use one of these actions to advance. Pausing or opening invitations freezes the countdown. Undoing a correct decision restores the question and cancels that return.
 
 ## Finish
 
-**All cards played! / Alle kort er spillet!** signals that the grid is exhausted. The host still controls when to finish. To finalize, select **End game / Afslut spil** and confirm the browser prompt. This also works early and ends the session permanently.
+The last playable card takes everyone directly to the results after the answer countdown or **Continue / Fortsæt**. Make any corrections before advancing. The session ends permanently and disappears from **Resume / Fortsæt**. To finish early, select **End game / Afslut spil** and confirm the browser prompt. In rehearsal, **All cards played! / Alle kort er spillet!** leaves the board available for replay.
 
 Verify **Final scores / Slutresultat** across screens, highest score first with equal scores sharing a rank. Choose **Back to boards / Tilbage til spil** on the host to leave the results. Present the board again only for a new session.

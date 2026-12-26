@@ -3,20 +3,18 @@ import assert from "node:assert/strict";
 import { readiness } from "./readiness.js";
 import { rehearse, createGame, join, host, buzz, view } from "./rules.js";
 
-function setup(rules = {}) {
+function setup(rules = {}, questions = ["question text", "second question"]) {
   const g = createGame(
     {
       id: "b",
       content: {
         columns: ["Food"],
-        rows: [100],
+        rows: questions.map((_, i) => (i + 1) * 100),
         rules,
-        cards: [
-          {
-            question: { text: "question text" },
-            answer: { text: "private text" },
-          },
-        ],
+        cards: questions.map((text) => ({
+          question: { text },
+          answer: { text: "private text" },
+        })),
       },
     },
     "host",
@@ -48,6 +46,32 @@ test("first valid buzz claims the window, old packets and repeat attempts lose",
   assert.equal(b.score, 0);
   assert.equal(g.winner, b.id);
   assert.deepEqual(g.done, []);
+});
+
+test("the last playable card ends live play after its answer or immediately on skip", () => {
+  for (const action of ["correct", "wrong", "reveal", "skip"]) {
+    const { g, a, b } = setup({}, ["last question", " "]);
+    if (action === "correct" || action === "wrong") {
+      for (const player of action === "wrong" ? [a, b] : [b]) {
+        assert.ok(buzz(g, player.id, g.epoch));
+        host(g, { type: action, epoch: g.epoch });
+      }
+    } else {
+      host(g, { type: action });
+    }
+    if (action !== "skip") {
+      assert.equal(g.phase, "answer");
+      assert.ok(view(g, "host").returnMs > 0);
+      host(g, { type: "continue" });
+    }
+    assert.equal(g.phase, "finished");
+    assert.equal(g.deadline, undefined);
+    assert.equal(g.open, false);
+    assert.equal(view(g, "host").canUndo, false);
+    assert.equal(b.score, action === "correct" ? 100 : 0);
+    assert.deepEqual(g.done, [0]);
+    assert.throws(() => host(g, { type: "select", index: 0 }));
+  }
 });
 
 test("the last wrong answer reveals a missed card, with timer, undo and replay", (t) => {
@@ -235,7 +259,7 @@ test("pause freezes buzz windows, current player, playback and answer clock with
 });
 
 test("rehearsal simulates players, jumps and resets without opening invitations", () => {
-  const { g, a } = setup();
+  const { g, a } = setup({}, ["only question"]);
   assert.throws(() => host(g, { type: "simulate", id: a.id, epoch: g.epoch }));
   assert.throws(() => host(g, { type: "reset" }));
   rehearse(g);
@@ -252,6 +276,7 @@ test("rehearsal simulates players, jumps and resets without opening invitations"
   host(g, { type: "select", index: 0 });
   assert.equal(g.phase, "question");
   host(g, { type: "skip" });
+  assert.equal(g.phase, "board");
   assert.throws(() => host(g, { type: "random" }));
   host(g, { type: "finish" });
   host(g, { type: "reset" });
