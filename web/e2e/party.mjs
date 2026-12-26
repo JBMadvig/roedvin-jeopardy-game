@@ -343,8 +343,13 @@ try {
   await shot(tv, 'results');
   await click(page, 'Back to boards');
   await expect(page.getByText(/Resume/)).toHaveCount(0);
-  page.once('dialog', (d) => d.accept());
   await click(page, 'Delete');
+  const confirmDelete = page.getByRole('dialog', { name: 'Delete board?' });
+  await expect(confirmDelete).toContainText('Friday Night');
+  await click(confirmDelete, 'Cancel');
+  await expect(page.getByRole('heading', { name: 'Friday Night' })).toBeVisible();
+  await click(page, 'Delete');
+  await click(confirmDelete, 'Delete');
   await expect(page.getByText('Friday Night')).toHaveCount(0);
   await expect(errors).toEqual([]);
   console.log('Lobby, TV privacy, first buzz, retry, scoring, reconnect and results OK');

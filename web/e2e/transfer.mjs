@@ -12,7 +12,8 @@ async function account() {
     password = crypto.randomUUID();
   await pb.collection('users').create({ email, password, passwordConfirm: password });
 
-  const page = await browser.newPage({ locale: 'en-GB' });
+  const context = await browser.newContext({ locale: 'en-GB' });
+  const page = await context.newPage();
   page.setDefaultTimeout(6000);
   page.on('pageerror', (err) => errors.push(err.message));
   await page.goto(base + '/login');
@@ -165,6 +166,7 @@ try {
   await other.page.locator('.tile').first().click();
   await click(other.page, /Preview media/);
   await other.page.waitForFunction(() => document.querySelector('aside audio')?.duration > 0);
+  const otherCode = other.page.url().split('/').pop();
   await other.page.goto(base + '/boards');
   await click(page, /Settings/);
   await page.getByLabel('Allow copies and exports').check();
@@ -183,12 +185,93 @@ try {
   await expect(
     other.pb.collection('boards').update(copy.id, { content: original.content }),
   ).rejects.toMatchObject({ status: 400 });
+  const plain = { text: '', kind: '', url: '', asset: '', start: 0, end: 0 };
+  const large = await boards.create({
+    owner: owner.pb.authStore.record.id,
+    title: 'Around the world',
+    shared: false,
+    content: {
+      ...original.content,
+      columns: Array.from({ length: 7 }, (_, i) => 'Category ' + i),
+      rows: [100, 200, 300, 400, 500, 600],
+      cards: Array.from({ length: 42 }, (_, i) => ({
+        points: 0,
+        question: { ...plain, text: i === 7 ? 'Second row' : '' },
+        answer: plain,
+      })),
+    },
+  });
+  const rooms = base + '/game/rooms';
+  const headers = { Authorization: owner.pb.authStore.token };
+  const createRoom = async () =>
+    (await (await page.request.post(rooms + '/' + id, { headers })).json()).code;
+  const first = await createRoom();
+  await createRoom();
+  await createRoom();
+  for (const [board, codes] of [
+    [id, [first, otherCode]],
+    [large.id, [first]],
+  ]) {
+    const denied = await page.request.delete(rooms + '/' + board, { headers, data: { codes } });
+    expect(denied.status()).toBe(400);
+  }
   await page.goto(base + '/boards');
   const mine = page.locator('article').filter({ hasText: title });
-  await mine.getByText('Export', { exact: true }).click();
+  const wide = page.locator('article').filter({ hasText: large.title });
+  await expect(wide.locator('.cover b')).toHaveCount(5);
+  await expect(wide.locator('.cover i')).toHaveCount(25);
+  await expect(wide.locator('.cover i').nth(5)).toHaveClass('filled');
+  await expect(wide.locator('.columns')).toHaveText('+2 more');
+  await expect(wide.locator('.rows')).toHaveText('+1 more');
+  await expect(wide.locator('.meta')).toContainText('7 × 6');
+  await expect(mine.locator('.extra')).toHaveCount(0);
+  const summary = mine.locator('summary');
+  await expect(summary).toHaveText('Resume (3)');
+  await expect(mine.locator('.session').first()).toBeHidden();
+  const modal = page.getByRole('dialog');
+  await shot(page, 'board-cards');
+  await summary.click();
+  await expect(mine.getByRole('link', { name: /Resume/ })).toHaveCount(3);
+  const active = await page.context().newPage();
+  await active.goto(base + '/host/' + first);
+  await click(active, /Start game/);
+  await active.locator('.tile').first().click();
+  await click(active, /Reveal answer/);
+  await expect(active.getByRole('button', { name: /Continue/ })).toBeVisible();
+  await click(mine, new RegExp('Delete session ' + first));
+  await expect(modal).toContainText(first);
+  await click(modal, /^Delete$/);
+  await expect(active.getByRole('alert')).toContainText('Game not found');
+  await active.close();
+  await expect(summary).toHaveText('Resume (2)');
+  await click(mine, /Delete all sessions/);
+  await click(modal, /Cancel/);
+  await expect(summary).toHaveText('Resume (2)');
+  await click(mine, /Delete all sessions/);
+  const later = await createRoom();
+  await click(modal, /^Delete$/);
+  await expect(summary).toHaveCount(0);
+  await page.reload();
+  await expect(summary).toHaveText('Resume (1)');
+  await summary.click();
+  await expect(mine.getByRole('link', { name: /Resume/ })).toContainText(later);
+  const others = await other.page.request.get(rooms, {
+    headers: { Authorization: other.pb.authStore.token },
+  });
+  expect((await others.json()).some((g) => g.code === otherCode)).toBe(true);
+  console.log('Cropped preview, session counts, scoped delete, cancellation and ownership OK');
+  await click(mine, /Export/);
+  await page.route('**/boards/records/' + id + '*', (route) => route.fulfill({ status: 500 }), {
+    times: 1,
+  });
+  await click(modal, /^JSON$/);
+  await expect(modal.getByRole('alert')).toBeVisible();
+  await click(modal, /Cancel/);
   const save = async (name) => {
+    await click(mine, /Export/);
     const event = page.waitForEvent('download');
-    await click(mine, new RegExp(name));
+    await click(modal, new RegExp(name));
+    await expect(modal).toHaveCount(0);
     return readFile(await (await event).path());
   };
   expect((await save('CSV')).toString()).toContain("'=1+1");
