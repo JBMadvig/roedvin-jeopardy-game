@@ -98,7 +98,9 @@ Send commands only after the relevant state arrives. The examples below use illu
 
 Entering `answer` starts auto-return, including when all players are blocked. At expiry the server advances the card even if the host disconnected. Normally it broadcasts `event: "continue"` with the board state. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored.
 
-When a skip, manual advance or timer expiry leaves no available unused cards in a live game, the server broadcasts `event: "finish"` with `phase: "finished"`. Empty slots are ignored. Both automatic and explicit finishes close invitations, clear undo and remove the game from the resume list. Rehearsals return to the board even after the last card.
+When a skip, manual advance or timer expiry leaves no available unused cards in a live game, the server broadcasts `event: "finish"` with `phase: "finished"`. Empty slots are ignored. Both automatic and explicit finishes close invitations and remove the game from the resume list. Rehearsals return to the board even after the last card.
+
+In `finished`, check the host's `canUndo`. Finishing from an answer keeps the last scoring snapshot only if it belongs to that card. A skip, a score adjustment without a question snapshot or a previous card's score cannot reopen the game. A host can send `{"type":"undo","epoch":9}` using the **current** epoch. Missing or stale epochs and unavailable undo return `invalid`. Success consumes the snapshot, restores the score, question, responder and blocked players, restarts any response timer and broadcasts `event: "undo"` to all screens. The live game reappears in `GET /game/rooms` until it ends again.
 
 Player presence is determined from open sockets. Reconnection restores the same player with their key. Heartbeat detection can lag a disconnect. During an invitation, the timer is suspended and only invitation, lobby start, player management, timer and finish commands are accepted. When paused, resume before issuing live commands.
 

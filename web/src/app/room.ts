@@ -341,7 +341,6 @@ export class Room implements OnDestroy {
       !this.host ||
       !game ||
       !this.connected() ||
-      game.phase === 'finished' ||
       game.invite ||
       e.repeat ||
       e.ctrlKey ||
@@ -354,9 +353,10 @@ export class Room implements OnDestroy {
     )
       return;
     const key = e.key.toLowerCase();
-    if (key === 'p' && game.phase !== 'lobby') this.send('pause', { paused: !game.paused });
+    if (key === 'u' && game.canUndo && !game.paused) this.send('undo');
+    else if (game.phase === 'finished') return;
+    else if (key === 'p' && game.phase !== 'lobby') this.send('pause', { paused: !game.paused });
     else if (game.paused) return;
-    else if (key === 'u' && game.canUndo) this.send('undo');
     else if (key === 'n' && game.phase === 'answer') this.send('continue');
     else if (key === 'r' && game.phase === 'board' && this.openColumns().size) this.send('random');
     else if (key === 'm' && game.face?.kind && game.face.kind !== 'image')

@@ -118,6 +118,11 @@
             ><b class="ml-auto">{{ p.score }}</b>
           </div>
         }
+        @if (host && game.canUndo) {
+          <button class="btn yellow" [disabled]="!connected()" (click)="send('undo')">
+            ↶ {{ t('Undo score', 'Fortryd point') }}
+          </button>
+        }
         <a class="btn lime big" [routerLink]="host ? '/boards' : '/'">{{
           host ? t('Back to boards', 'Tilbage til spil') : t('Home', 'Forside')
         }}</a>

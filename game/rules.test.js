@@ -67,10 +67,57 @@ test("the last playable card ends live play after its answer or immediately on s
     assert.equal(g.phase, "finished");
     assert.equal(g.deadline, undefined);
     assert.equal(g.open, false);
-    assert.equal(view(g, "host").canUndo, false);
+    assert.equal(
+      view(g, "host").canUndo,
+      ["correct", "wrong"].includes(action),
+    );
     assert.equal(b.score, action === "correct" ? 100 : 0);
     assert.deepEqual(g.done, [0]);
     assert.throws(() => host(g, { type: "select", index: 0 }));
+  }
+});
+
+test("final undo survives reload, restores the turn once and allows a different winner", () => {
+  const { g, a, b } = setup();
+  host(g, { type: "skip" });
+  host(g, { type: "select", index: 1 });
+  assert.ok(buzz(g, a.id, g.epoch));
+  host(g, { type: "correct", epoch: g.epoch });
+  host(g, { type: "continue" });
+  const saved = JSON.parse(JSON.stringify(g));
+  const undo = { type: "undo", epoch: saved.epoch };
+  assert.equal(view(saved, "host").canUndo, true);
+  for (const role of ["display", "player"])
+    assert.equal(view(saved, role).canUndo, undefined);
+  assert.throws(() => host(saved, { type: "undo", epoch: saved.epoch - 1 }));
+  host(saved, undo);
+  assert.equal(saved.phase, "question");
+  assert.equal(saved.index, 1);
+  assert.deepEqual(saved.done, [0]);
+  assert.equal(saved.winner, a.id);
+  assert.equal(saved.players[0].score, 0);
+  assert.throws(() => host(saved, undo));
+  host(saved, { type: "gate", open: true });
+  assert.ok(buzz(saved, b.id, saved.epoch));
+  host(saved, { type: "correct", epoch: saved.epoch });
+  host(saved, { type: "continue" });
+  assert.equal(saved.phase, "finished");
+  assert.equal(saved.players[1].score, 200);
+  assert.throws(() => host(saved, undo));
+});
+
+test("a skip, reveal or early finish cannot undo points from a previous card", () => {
+  for (const action of ["skip", "reveal", "finish"]) {
+    const { g, a } = setup();
+    buzz(g, a.id, g.epoch);
+    host(g, { type: "correct", epoch: g.epoch });
+    host(g, { type: "continue" });
+    host(g, { type: "select", index: 1 });
+    host(g, { type: action });
+    if (action === "reveal") host(g, { type: "continue" });
+    assert.equal(view(g, "host").canUndo, false);
+    assert.throws(() => host(g, { type: "undo", epoch: g.epoch }));
+    assert.equal(a.score, 100);
   }
 });
 

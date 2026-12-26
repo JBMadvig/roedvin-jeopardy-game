@@ -44,6 +44,12 @@ At zero the server marks the card played and returns everyone to the board if th
 
 ## Finish
 
-The last playable card takes everyone directly to the results after the answer countdown or **Continue / Fortsæt**. Make any corrections before advancing. The session ends permanently and disappears from **Resume / Fortsæt**. To finish early, select **End game / Afslut spil** and confirm the browser prompt. In rehearsal, **All cards played! / Alle kort er spillet!** leaves the board available for replay.
+The last playable card takes everyone directly to the results after the answer countdown or **Continue / Fortsæt**. The finished session disappears from **Resume / Fortsæt**. To finish early, select **End game / Afslut spil** and confirm the browser prompt. In rehearsal, **All cards played! / Alle kort er spillet!** leaves the board available for replay.
 
-Verify **Final scores / Slutresultat** across screens, highest score first with equal scores sharing a rank. Choose **Back to boards / Tilbage til spil** on the host to leave the results. Present the board again only for a new session.
+Verify **Final scores / Slutresultat** across screens, highest score first with equal scores sharing a rank. If the last decision was incorrect, stay on the host results screen.
+
+1. Choose **Undo score / Fortryd point** or press **U**. This option is available only to the host when a scoring decision for the final card is saved. A skipped card cannot undo a previous card.
+2. Check that the question, original responder and previous score return. To change the decision for that responder, choose **Correct / Rigtigt** or **Wrong / Forkert**. To give another eligible player the turn without a penalty, choose **Unlock / Lås op** and have them buzz.
+3. Score the corrected turn and verify the updated results on all screens after the countdown or **Continue / Fortsæt**.
+
+Choose **Back to boards / Tilbage til spil** on the host to leave the results. Present the board again only for a new session.

@@ -122,10 +122,18 @@ function startReturn(g) {
 }
 
 function finish(g) {
+  // An older card's decision may still be undoable during play.
+  if (g.phase === "answer" && g.undo?.state?.index === g.index)
+    g.undo.final = true;
+  else delete g.undo;
   g.phase = "finished";
+  g.index = -1;
   g.invite = false;
-  delete g.undo;
   gate(g, false);
+}
+
+function canUndo(g) {
+  return g.phase === "finished" ? !!g.undo?.final : !!g.undo;
 }
 
 function showAnswer(g) {
@@ -216,7 +224,8 @@ export function host(g, m) {
   const question = g.phase === "question";
   const player = g.players.find((p) => p.id === m.id);
   if (g.rehearsal && m.type === "reset") return rehearse(g);
-  check(g.phase !== "finished");
+  if (g.phase === "finished")
+    check(m.type === "undo" && canUndo(g) && m.epoch === g.epoch);
   if (m.type === "pause") {
     check(
       !g.invite &&
@@ -360,12 +369,12 @@ export function host(g, m) {
       if (question) g.missed.push(g.index);
       g.done.push(g.index);
       g.blocked = [];
-      g.index = -1;
       if (
         !g.rehearsal &&
         g.grid.every((card, i) => !card.available || g.done.includes(i))
       )
         return finish(g);
+      g.index = -1;
       g.phase = "board";
       gate(g, false);
       break;
@@ -458,7 +467,7 @@ export function view(g, role) {
       notes: phase === "question" ? g.grid[index].notes : undefined,
       board: g.board,
       preview: g.preview,
-      canUndo: !!g.undo,
+      canUndo: canUndo(g),
       answer: phase === "question" ? g.grid[index].answer : undefined,
     }),
   };

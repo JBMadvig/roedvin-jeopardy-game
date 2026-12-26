@@ -422,18 +422,38 @@ try {
   await b.getByText('250 pts').waitFor();
   await page.getByText(/Continue/).click();
   await page.locator('.tile').first().click();
-  await page.getByRole('button', { name: 'Reveal answer' }).click();
+  await expect(a.locator('.buzzer')).toBeEnabled();
+  await click(a, 'BUZZ!');
+  await page.getByRole('button', { name: /Correct/ }).click();
   await expect(tv.getByText('Last answer')).toBeVisible();
   await expect(page.getByText('Continue →', { exact: true })).toBeVisible();
   await autoReturn.selectOption('1');
   for (const screen of [page, tv, a, b]) {
     await expect(screen.getByText(/Final scores/)).toBeVisible();
+    await expect(screen.getByRole('button', { name: /Undo score/ })).toHaveCount(
+      screen === page ? 1 : 0,
+    );
+    await expect(screen.locator('.results .box b.ml-auto')).toHaveText(['250', '50']);
+  }
+  await page.reload();
+  await page.getByRole('button', { name: /Undo score/ }).click();
+  await expect(tv.getByText('Last question')).toBeVisible();
+  await expect(a.getByText('0 pts')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Undo score/ })).toHaveCount(0);
+  await click(page, 'Unlock');
+  await expect(b.locator('.buzzer')).toBeEnabled();
+  await click(b, 'BUZZ!');
+  await page.getByRole('button', { name: /Correct/ }).click();
+  for (const screen of [page, tv, a, b]) {
+    await expect(screen.locator('.results .box b.ml-auto')).toHaveText(['300', '0']);
     const first = screen.locator('.results .box').first();
     await expect(first).toContainText('Berry');
     await expect(first.locator('.avatar')).toHaveText('⚡');
     await expect(first.locator('.avatar')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   }
-  console.log('Category fit, completed columns, leader order and automatic final scores OK');
+  console.log(
+    'Category fit, completed columns, leader order, final scores and host-only final undo OK',
+  );
   await shot(tv, 'results');
   await click(page, 'Back to boards');
   await expect(page.getByText(/Resume/)).toHaveCount(0);
