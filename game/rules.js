@@ -44,6 +44,7 @@ export function createGame(board, owner, code) {
     size,
     players: [],
     done: [],
+    missed: [],
     phase: "lobby",
     seconds: 0,
     invite: false,
@@ -127,6 +128,15 @@ function showAnswer(g) {
   startReturn(g);
 }
 
+function resolveTurn(g, reopen) {
+  if (g.players.length && g.players.every((p) => g.blocked.includes(p.id))) {
+    g.missed.push(g.index);
+    showAnswer(g);
+  } else if (reopen) {
+    gate(g, true);
+  }
+}
+
 function playback(g) {
   g.play = {
     position: currentFace(g)?.start || 0,
@@ -141,11 +151,11 @@ export function currentFace(g) {
 }
 
 function snapshot(g, player) {
-  const { index, phase, winner, open, blocked, done, play } = g;
+  const { index, phase, winner, open, blocked, done, missed, play } = g;
   g.undo = structuredClone({
     player: player.id,
     score: player.score,
-    state: { index, phase, winner, open, blocked, done, play },
+    state: { index, phase, winner, open, blocked, done, missed, play },
   });
 }
 
@@ -155,6 +165,7 @@ export function rehearse(g) {
   g.seconds = 0;
   delete g.resumePlay;
   g.done = [];
+  g.missed = [];
   g.phase = "board";
   g.paused = false;
   delete g.pick;
@@ -193,6 +204,8 @@ function release(g) {
 }
 
 export function host(g, m) {
+  // Older saves recorded played cards without distinguishing skipped ones.
+  g.missed ??= [];
   const question = g.phase === "question";
   const player = g.players.find((p) => p.id === m.id);
   if (g.rehearsal && m.type === "reset") return rehearse(g);
@@ -304,6 +317,7 @@ export function host(g, m) {
       delete g.pick;
       g.index = m.index;
       g.done = g.done.filter((i) => i !== m.index);
+      g.missed = g.missed.filter((i) => i !== m.index);
       g.phase = "question";
       g.blocked = [];
       gate(g, !g.rules.manual);
@@ -322,7 +336,7 @@ export function host(g, m) {
       if (m.type === "wrong") {
         if (g.rules.penalty) responder.score -= points;
         if (!g.rules.retry) g.blocked.push(responder.id);
-        gate(g, true);
+        resolveTurn(g, true);
       } else {
         responder.score += points;
         showAnswer(g);
@@ -336,7 +350,9 @@ export function host(g, m) {
     case "skip":
     case "continue":
       check(question || g.phase === "answer");
+      if (question) g.missed.push(g.index);
       g.done.push(g.index);
+      g.blocked = [];
       g.index = -1;
       g.phase = "board";
       gate(g, false);
@@ -353,7 +369,7 @@ export function host(g, m) {
       g.players.find((p) => p.id === prev.player).score = prev.score;
       delete g.pick;
       if (prev.state) {
-        Object.assign(g, prev.state);
+        Object.assign(g, { missed: [] }, prev.state);
         delete g.deadline;
         if (g.winner && g.seconds) g.deadline = Date.now() + g.seconds * 1000;
         g.epoch++;
@@ -364,9 +380,9 @@ export function host(g, m) {
     case "remove":
       check(player);
       g.players.splice(g.players.indexOf(player), 1);
-      if (g.winner === player.id) {
-        delete g.held;
-        gate(g, true);
+      if (question) {
+        g.blocked = g.blocked.filter((id) => id !== player.id);
+        resolveTurn(g, g.winner === player.id);
       }
       delete g.undo;
       break;
@@ -420,6 +436,7 @@ export function view(g, role) {
       value,
       available,
       used: g.done.includes(i),
+      missed: g.missed?.includes(i) ?? false,
     })),
     face: currentFace(g),
     play: g.play,

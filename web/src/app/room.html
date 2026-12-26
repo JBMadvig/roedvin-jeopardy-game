@@ -322,7 +322,7 @@
               [disabled]="!host || game.phase !== 'board' || !c.available"
               (click)="select(i)"
             >
-              {{ !c.available ? '–' : c.used ? (host ? '↻' : '✓') : c.value }}
+              {{ !c.available ? '–' : c.used ? (host ? '↻' : c.missed ? '×' : '✓') : c.value }}
             </button>
           }
         </section>
@@ -330,6 +330,7 @@
           <h3 class="text-center">{{ t('All cards played!', 'Alle kort er spillet!') }}</h3>
         }
       } @else if (game.face; as side) {
+        @let missed = game.grid[game.index].missed;
         <section class="stage stack" [class.host-stage]="host">
           <div class="row justify-center">
             <h3>{{ game.category }} · {{ game.points }}</h3>
@@ -339,7 +340,9 @@
               }}</b>
             }
             @if (game.phase === 'answer') {
-              <b>{{ t('Answer', 'Svar') }}</b>
+              <b>{{
+                missed ? t('No correct answers', 'Ingen rigtige svar') : t('Answer', 'Svar')
+              }}</b>
             } @else if (winner(); as p) {
               <h2 class="box yellow winner">
                 {{ avatars[p.avatar] }} {{ p.name }} {{ t('buzzed first!', 'var først!') }}
@@ -353,7 +356,8 @@
           <div
             class="box"
             [class.flip]="game.phase === 'answer'"
-            [class.lime]="game.phase === 'answer'"
+            [class.lime]="game.phase === 'answer' && !missed"
+            [class.missed]="missed"
           >
             <app-face
               [font]="game.font"
@@ -452,7 +456,11 @@
       }
       <footer class="row justify-center">
         @for (p of scores(); track p.id; let i = $index) {
-          <div class="row score box" [class.yellow]="p.id === game.winner">
+          <div
+            class="row score box"
+            [class.yellow]="p.id === game.winner"
+            [class.blocked]="game.face && game.blocked.includes(p.id)"
+          >
             @if (host && !game.rehearsal) {
               <small class="presence" [class.online]="p.online">{{
                 p.online ? t('Online', 'Online') : t('Offline', 'Offline')
@@ -483,9 +491,19 @@
   } @else if (player) {
     <form class="box stack join" (submit)="$event.preventDefault(); connect()">
       <h2>{{ t('Join game', 'Deltag') }} · {{ code }}</h2>
-      <label
-        >{{ t('Nickname', 'Kaldenavn') }}<input autocomplete="nickname" [formField]="f.name"
-      /></label>
+      <div>
+        <label for="nickname">{{ t('Nickname', 'Kaldenavn') }}</label>
+        <input
+          id="nickname"
+          autocomplete="nickname"
+          [formField]="f.name"
+          aria-describedby="name-limit"
+        />
+        <small id="name-limit">
+          {{ nameLimit - input().name.length }} {{ t('of', 'af') }} {{ nameLimit }}
+          {{ t('characters left', 'tegn tilbage') }}
+        </small>
+      </div>
       <div class="grid grid-cols-4 gap-3">
         @for (a of avatars; track a; let i = $index) {
           <button
@@ -500,7 +518,7 @@
       </div>
       <button
         class="btn lime big"
-        [disabled]="joining() || !input().name.trim() || input().name.length > 24"
+        [disabled]="joining() || !input().name.trim() || f.name().invalid()"
       >
         {{ t('Join', 'Deltag') }} →
       </button>

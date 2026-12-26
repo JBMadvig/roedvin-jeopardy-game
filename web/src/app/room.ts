@@ -1,6 +1,6 @@
 import { Component, computed, inject, OnDestroy, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, form, maxLength } from '@angular/forms/signals';
 import QRCode from 'qrcode';
 import { avatars, da, gameSocket, pb, t, tvSession } from './common';
 import { Side } from './board';
@@ -44,7 +44,7 @@ interface State {
   category: string;
   points: number;
   columns: string[];
-  grid: { value: number; available: boolean; used: boolean }[];
+  grid: { value: number; available: boolean; used: boolean; missed: boolean }[];
   face?: Side;
   answer?: Side;
   font: string;
@@ -106,7 +106,8 @@ export class Room implements OnDestroy {
   countdown = signal<number | null>(null);
   tick?: ReturnType<typeof setInterval>;
   input = signal({ timer: '0', returnTimer: '5', name: '', avatar: 0, limit: 32, seek: 0 });
-  f = form(this.input);
+  readonly nameLimit = 24;
+  f = form(this.input, (path) => maxLength(path.name, this.nameLimit));
   error = signal('');
   connected = signal(false);
   joining = signal(false);
@@ -349,7 +350,7 @@ export class Room implements OnDestroy {
   newTvCode() {
     this.stopped = true;
     tvSession?.removeItem('quiz-tv');
-    location.replace('/tv');
+    location.replace('/tv' + location.search);
   }
   fullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();

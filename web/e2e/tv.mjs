@@ -49,6 +49,10 @@ export async function pairDisplay(host, tv, origin, shot) {
 
 export async function testDisplay(host, tv, shot) {
   await pairDisplay(host, tv, undefined, shot);
+  await tv.getByRole('button', { name: 'New TV code' }).click();
+  await expect(digits(tv)).toBeVisible();
+  expect(new URL(tv.url()).search).toBe('?v=3');
+  await pairDisplay(host, tv);
   // Reuse the paired display credential over HTTP when WebSockets stop working.
   // The rest of the live game covers revocation, media commands and a service restart.
   await tv.addInitScript(() => {
@@ -61,6 +65,7 @@ export async function testDisplay(host, tv, shot) {
   await host.getByRole('button', { name: 'Disconnect', exact: true }).click();
   await expect(connect(host)).toBeVisible();
   await expect(digits(tv)).toBeVisible();
+  expect(new URL(tv.url()).search).toBe('?v=3');
   const stale = await tv.context().browser().newPage({ locale: 'en-GB' });
   await stale.goto(oldLink);
   await expect(stale.getByText(/Game not found/)).toBeVisible();

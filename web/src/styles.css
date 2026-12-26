@@ -717,6 +717,19 @@ body:has(app-room) .top {
 .score b {
   font: 1.25em var(--display);
 }
+.stage .missed,
+.score.blocked {
+  background: #e8e4de;
+}
+.score.blocked {
+  border-color: #726d76;
+  box-shadow: none;
+}
+.score.blocked strong,
+.score.blocked b {
+  color: #625e66;
+  filter: grayscale(1);
+}
 .score button {
   font-size: 1.4em;
   font-weight: 700;

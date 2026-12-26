@@ -33,10 +33,10 @@ Wait for the named responder before awarding points. Check the host and TV agree
 
 | Host action | Expected result |
 | --- | --- |
-| **Wrong / Forkert** | Eligible players can buzz again. The board settings determine whether the responder loses the card value or can retry. |
+| **Wrong / Forkert** | The board settings determine penalties and retries. The host and TV show blocked players in grey. If everyone is blocked, the card flips to a neutral background with **No correct answers / Ingen rigtige svar** and the usual auto-return delay. With retries enabled, buzzing stays open. |
 | **Correct / Rigtigt** | The responder gains the card value. The TV reveals the answer. Check the score and the countdown on **Continue / Fortsæt**. |
 | **Reveal answer / Vis svar** | The TV reveals the answer without awarding points. The same auto-return setting applies. |
-| **Skip / Spring over** | The grid returns immediately. The card is marked played without an award. |
+| **Skip / Spring over** | The grid returns immediately without an award. The TV shows **×** for skips and exhausted attempts, **✓** for correct or manually revealed cards. The host retains **↻** to reopen a card. |
 | **Adjust points / Juster point** | In the intended player's row, choose **±** and enter a signed change such as `-50`. Verify the new total. |
 | **Undo score / Fortryd point** | Reverses the last available scoring decision. An adjudication can restore the earlier question and responder. A manual correction changes only the score. Check the turn and totals before continuing. |
 

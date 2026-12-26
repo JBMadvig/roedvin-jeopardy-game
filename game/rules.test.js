@@ -50,6 +50,50 @@ test("first valid buzz claims the window, old packets and repeat attempts lose",
   assert.deepEqual(g.done, []);
 });
 
+test("the last wrong answer reveals a missed card, with timer, undo and replay", (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 10000 });
+  const { g, a, b } = setup({ penalty: true });
+  for (const p of [a, b]) {
+    assert.ok(buzz(g, p.id, g.epoch));
+    host(g, { type: "wrong", epoch: g.epoch });
+  }
+  assert.equal(g.phase, "answer");
+  assert.equal(g.open, false);
+  assert.equal(view(g, "display").face.text, "private text");
+  assert.equal(view(g, "host").returnMs, 5000);
+  assert.equal(view(g, "display").grid[0].missed, true);
+  assert.equal(b.score, -100);
+  host(g, { type: "continue" });
+  assert.deepEqual(g.blocked, []);
+  const saved = JSON.parse(JSON.stringify(g));
+  assert.equal(view(saved, "display").grid[0].missed, true);
+  host(saved, { type: "select", index: 0 });
+  assert.equal(view(saved, "display").grid[0].missed, false);
+  host(g, { type: "undo" });
+  assert.equal(g.phase, "question");
+  assert.equal(g.winner, b.id);
+  assert.deepEqual(g.blocked, [a.id]);
+  assert.equal(b.score, 0);
+  host(g, { type: "correct", epoch: g.epoch });
+  host(g, { type: "continue" });
+  assert.equal(view(g, "display").grid[0].missed, false);
+});
+
+test("retries keep the card open and removal of the last eligible player reveals it", () => {
+  const { g, a, b } = setup({ retry: true });
+  for (const p of [a, b]) {
+    assert.ok(buzz(g, p.id, g.epoch));
+    host(g, { type: "wrong", epoch: g.epoch });
+  }
+  assert.equal(g.phase, "question");
+  assert.ok(buzz(g, a.id, g.epoch));
+  const room = setup();
+  buzz(room.g, room.a.id, room.g.epoch);
+  host(room.g, { type: "wrong", epoch: room.g.epoch });
+  host(room.g, { type: "remove", id: room.b.id });
+  assert.equal(room.g.phase, "answer");
+});
+
 test("manual lock, penalties, retries, score edits, removal", () => {
   const { g, a } = setup({ manual: true, penalty: true, retry: true });
   assert.ok(!buzz(g, a.id, g.epoch));
@@ -103,10 +147,13 @@ test("undoing a manual correction does not take a turn away from a player", () =
   host(g, { type: "undo" });
   assert.equal(a.score, 0);
   assert.equal(g.winner, b.id);
+  delete g.missed; // A saved game from before missed cards were tracked.
   host(g, { type: "skip" });
   assert.equal(view(g, "display").grid[0].used, true);
+  assert.equal(view(g, "display").grid[0].missed, true);
   host(g, { type: "select", index: 0 });
   assert.equal(view(g, "display").grid[0].used, false);
+  assert.equal(view(g, "display").grid[0].missed, false);
   host(g, { type: "reveal" });
   assert.equal(g.phase, "answer");
   assert.equal(b.score, 0);

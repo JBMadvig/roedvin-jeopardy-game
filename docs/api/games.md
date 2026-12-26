@@ -65,7 +65,7 @@ The browser tries the WebSocket first. If it fails before the first message or s
 Broadcasts contain `state` and may include `event` (the accepted command type) and `origin`. Treat each state as a replacement. A connection can trigger a broadcast with no event.
 
 - All game roles see `paused`, `rehearsal`, optional `remainingMs` for the current response, `phase`, `players`, `invite`, `limit`, `index`, `winner`, `open`, `blocked` and `epoch`. During a card they also see `category` and `points`. A player entry contains `id`, `name`, `avatar` and `score`. The current responder's ID is `winner`.
-- The host and TV also see optional `pick` (highlighted zero-based column), `columns`, `grid` entries with `value`, `available` and `used`, and the current `face` when applicable. Playback uses `play.position` in seconds and `play.at` and `now` in server milliseconds.
+- The host and TV also see optional `pick` (highlighted zero-based column), `columns`, `grid` entries with `value`, `available`, `used` and `missed`, and the current `face` when applicable. The boolean `missed` becomes true on a skip or when all remaining players have answered incorrectly and cannot retry. In the latter case it is already true during the answer, before `used` becomes true. Reopening clears both flags. Previously played cards in older saves default to `missed: false`. Playback uses `play.position` in seconds and `play.at` and `now` in server milliseconds.
 - Only the host receives `screens` (connected displays), `board`, `seconds` (answer timer), `returnSeconds` (auto-return delay), optional `returnMs` (time left during the answer), player `online` flags, question-specific `notes`, `display`, the [private media preview secret](media.md#playback-access) `preview` on new sessions, `canUndo` and the private `answer` during a question. The TV receives the answer as `face` after reveal. Phones receive neither face.
 
 ## Send commands
@@ -86,17 +86,17 @@ Send commands only after the relevant state arrives. The examples below use illu
 | Host | `{"type":"select","index":2}` | Opens the zero-based row-major card in `question`. Selecting a used card reopens it and retains previous scores. Rehearsal also accepts selection from another open card. |
 | Host | `{"type":"gate","open":true}` | Unlocks buzzers and releases any responder. False locks them. |
 | Player | `{"type":"buzz","epoch":7}` | First eligible arrival wins while open. Late, blocked and stale attempts are silently ignored. Check `winner`. |
-| Host | `{"type":"wrong","epoch":8}` | Applies penalty and retry rules, then reopens buzzing for eligible players. |
+| Host | `{"type":"wrong","epoch":8}` | Applies penalty and retry rules. Reopens buzzing if anyone can try again. Otherwise it reveals the answer and starts auto-return. |
 | Host | `{"type":"correct","epoch":8}` | Awards the responder the card value and switches to `answer`. |
 | Host | `{"type":"reveal"}` | Reveals the answer without changing scores. |
-| Host | `{"type":"skip"}` or `{"type":"continue"}` | Marks the card used and returns to `board`. The UI uses skip on a question and continue after reveal. |
+| Host | `{"type":"skip"}` or `{"type":"continue"}` | Marks the card used and returns to `board`. Leaving a question directly counts as a skip. Continuing after the answer preserves the outcome. Both clear `blocked`. |
 | Host | `{"type":"media","position":12.5,"playing":true}` | Plays from an absolute position in seconds. Use false to pause at that position. Replay from the side's start time. |
 | Host | `{"type":"adjust","id":"<playerId>","delta":-50}` | Adds a signed integer to the player's score, up to 100,000 in either direction. |
 | Host | `{"type":"undo"}` | When `canUndo` is true, reverses the last score decision. Adjudication undo can also restore a question and responder. |
-| Host | `{"type":"remove","id":"<playerId>"}` | Removes the player and score, clears undo and disconnects that player's sockets. |
+| Host | `{"type":"remove","id":"<playerId>"}` | Removes the player and score, clears undo and disconnects that player's sockets. Reveals the answer if only blocked players remain on the question. |
 | Host | `{"type":"finish"}` | Ends play, closes invitations and sets `phase` to `finished`. Rank the players by score descending, with equal scores sharing a rank. |
 
-Both `correct` and `reveal` start auto-return. At expiry the server marks the card used and broadcasts `event: "continue"` with the board state, even if the host disconnected. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored. A wrong answer reopens buzzing without starting auto-return.
+Entering `answer` starts auto-return, including when all players are blocked. At expiry the server marks the card used and broadcasts `event: "continue"` with the board state, even if the host disconnected. Live deadlines survive a restart. Pauses and invitations freeze the countdown. To advance early, send `continue` with the current epoch. Stale epochs on this command are ignored.
 
 Player presence is determined from open sockets. Reconnection restores the same player with their key. Heartbeat detection can lag a disconnect. During an invitation, the timer is suspended and only invitation, lobby start, player management, timer and finish commands are accepted. When paused, resume before issuing live commands.
 

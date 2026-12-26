@@ -234,7 +234,11 @@ try {
   });
   await click(page, 'Replay');
   await fakeTV.getByText('Enable playback').waitFor();
-  await expect(progress).toHaveAttribute('aria-valuenow', '0');
+  // Replay compensates for the time the command spends in transit.
+  await expect(progress).toHaveAttribute('aria-valuetext', '0:02 left');
+  await expect
+    .poll(async () => Number(await progress.getAttribute('aria-valuenow')))
+    .toBeLessThan(5);
   await tvVideo.evaluate((el) => delete el.play);
   await click(fakeTV, 'Enable playback');
   await expect(tvVideo).toHaveJSProperty('paused', false);
@@ -245,6 +249,10 @@ try {
   console.log('Host-controlled inline video, deferred metadata and TV playback permissions OK');
   await page.keyboard.press('n');
   await expect(fakeTV.locator('.tile')).toHaveCount(30);
+  await page.getByLabel('Jump to question').selectOption('1');
+  await page.getByText('Which fruit is yellow?').waitFor();
+  await page.getByRole('button', { name: 'Skip', exact: true }).click();
+  await expect(fakeTV.locator('.tile').nth(1)).toHaveText('×');
   await page.getByLabel('Jump to question').selectOption('1');
   await page.getByText('Which fruit is yellow?').waitFor();
   await shot(page, 'practice');
@@ -262,14 +270,19 @@ try {
   console.log('Registration, board, save, reload, presentation OK');
   // LIVE
   const code = page.url().split('/').pop();
-  const tv = await open('/tv');
+  const tv = await open('/tv?v=3');
   await testDisplay(page, tv, shot);
   await click(page, 'Invite');
   await tv.getByText('Scan to join').waitFor();
   if (wifiTest) await testInvite(page, browser, tv, code, shot);
   async function player(name) {
     const phone = await open('/play/' + code, true);
+    await expect(phone.getByText('24 of 24 characters left')).toBeVisible();
+    await phone.getByLabel('Nickname').fill('x'.repeat(25));
+    await expect(phone.getByLabel('Nickname')).toHaveValue('x'.repeat(24));
+    await expect(phone.getByText('0 of 24 characters left')).toBeVisible();
     await phone.getByLabel('Nickname').fill(name);
+    await expect(phone.getByText('19 of 24 characters left')).toBeVisible();
     await click(phone, 'Join →');
     await phone.getByText('Waiting for the host to start.').waitFor();
     return phone;
@@ -327,6 +340,8 @@ try {
   await page.keyboard.press('p');
   await a.getByText(/You’re first/).waitFor();
   await page.getByText(/Wrong/).click();
+  await expect(tv.locator('.score.blocked')).toContainText('Apple');
+  await expect(page.locator('.score.blocked')).toContainText('Apple');
   await expect(a.locator('.buzzer')).toBeDisabled();
   await expect(b.locator('.buzzer')).toBeEnabled();
   await expect(autoReturn).toHaveValue('5');
@@ -344,10 +359,21 @@ try {
   await page.reload();
   await expect(page.getByText('All cards played!')).toBeVisible({ timeout: 8000 });
   await expect(tv.locator('.tile')).toHaveCount(30);
+  const resultTile = tv.locator('.tile').nth(1);
+  await expect(resultTile).toHaveText('✓');
+  await expect(tv.locator('.score.blocked')).toHaveCount(0);
   await expect(autoReturn).toHaveValue('5');
   console.log('Auto-return, manual mode, timer change and restart recovery OK');
   await page.getByText(/Undo score/).click();
   await b.getByText('0 pts').waitFor();
+  await autoReturn.selectOption('0');
+  await page.getByText(/Wrong/).click();
+  await expect(tv.getByText('No correct answers')).toBeVisible();
+  await expect(tv.locator('.stage .missed')).toContainText('Banana');
+  await expect(tv.locator('.score.blocked')).toHaveCount(2);
+  await page.getByText(/Continue/).click();
+  await expect(resultTile).toHaveText('×');
+  await page.getByText(/Undo score/).click();
   await page.getByText(/Correct/).click();
   await b.getByText('250 pts').waitFor();
   await page.getByText(/Continue/).click();
