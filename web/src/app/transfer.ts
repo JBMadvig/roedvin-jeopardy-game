@@ -81,6 +81,9 @@ export class Transfer {
         '. Difficulty: ' +
         m.difficulty +
         '.',
+      'Use the official ' +
+        m.language +
+        ' names for characters, places, objects and titles in the relevant local release or dub. Verify names against reliable sources. In answers, put the original name in parentheses after the localized name when they differ. If no localized name can be verified, keep the original. Never invent translations or give away the answer in the question.',
       'Return only valid JSON, version 1. Use exactly ' +
         m.columns +
         ' categories with ' +
@@ -93,6 +96,15 @@ export class Transfer {
       .filter(Boolean)
       .join('\n');
   });
+  imagePrompt = computed(() =>
+    [
+      'Use the version 1 quiz JSON from your previous reply. Find a matching image for each answer that benefits from one, especially named characters. Search Google Images using the category, the ' +
+        this.model().language +
+        ' name and the original name.',
+      'Verify the subject on the source site and check that the direct HTTPS URL loads an embeddable image without login. Only use images permitted for reuse. Never use a search result page, thumbnail proxy, temporary URL or invented link. If you cannot browse or verify a match, leave that answer unchanged.',
+      'Add only "answerMedia":{"type":"image","url":"DIRECT_HTTPS_IMAGE_URL"} to questions without answerMedia. Preserve all existing fields, wording, order, points and media. Return the complete updated JSON only.',
+    ].join('\n'),
+  );
   open(step: 'ai' | 'file', scope: Scope = 'new', topic = '') {
     this.scope.set(scope);
     this.model.set({
@@ -117,7 +129,7 @@ export class Transfer {
   async copy(area: HTMLTextAreaElement) {
     area.select();
     try {
-      await navigator.clipboard.writeText(this.prompt());
+      await navigator.clipboard.writeText(area.value);
       this.copied.set(area.value);
     } catch {
       this.copied.set(document.execCommand('copy') ? area.value : '');

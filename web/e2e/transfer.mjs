@@ -73,9 +73,16 @@ try {
   await dialog.getByLabel('Language').selectOption('Danish');
   await dialog.getByLabel('Categories').selectOption('2');
   await expect(dialog.getByLabel('Prompt', { exact: true })).toHaveValue(
-    /Danish about Guitar riffs.*2 categories/s,
+    /Danish about Guitar riffs.*official Danish names.*original name in parentheses.*2 categories/s,
   );
   await shot(page, 'prompt');
+  await dialog.getByText(/Find answer images/).click();
+  const followUp = dialog.getByLabel('Follow-up prompt');
+  await expect(followUp).toHaveValue(/Google Images.*Danish name.*direct HTTPS.*answerMedia/s);
+  await click(dialog, /Copy image prompt/);
+  await expect(dialog.getByRole('button', { name: 'Copied!' })).toBeVisible();
+  await dialog.getByLabel('Language').selectOption('English');
+  await expect(followUp).toHaveValue(/English name/);
   await click(dialog, /Paste result/);
   const schemaDownload = page.waitForEvent('download');
   await click(dialog, /JSON Schema/);
@@ -104,11 +111,16 @@ try {
       {
         name: 'Photos',
         questions: [
-          { question: 'Q', media: { type: 'image', url: 'https://example.org/photo.jpg' } },
+          {
+            question: 'Q',
+            answer: 'Sample name',
+            answerMedia: { type: 'image', url: 'https://example.org/photo.jpg' },
+          },
         ],
       },
     ],
   });
+  await expect(dialog.getByText('https://example.org/photo.jpg')).toBeVisible();
   await expect(dialog.getByRole('button', { name: /Create private board/ })).toBeDisabled();
   await click(dialog, /Back/);
   await paste(sample);

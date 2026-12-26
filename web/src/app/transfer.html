@@ -101,6 +101,38 @@
             [value]="prompt()"
           ></textarea>
         </label>
+        <details>
+          <summary>
+            {{ t('Optional · Find answer images', 'Valgfrit · Find billeder til svar') }}
+          </summary>
+          <div class="stack pt-3">
+            <p>
+              {{
+                t(
+                  'Send this in the same AI chat after generating the quiz. Review the links before importing the updated JSON.',
+                  'Send denne prompt i samme AI-chat, når quizzen er klar. Tjek billedlinkene, før du importerer den nye JSON.'
+                )
+              }}
+            </p>
+            <label>
+              {{ t('Follow-up prompt', 'Opfølgende prompt') }}
+              <textarea
+                #images
+                rows="4"
+                class="font-mono text-sm"
+                readonly
+                [value]="imagePrompt()"
+              ></textarea>
+            </label>
+            <button class="btn blue" (click)="copy(images)">
+              {{
+                copied() === imagePrompt()
+                  ? t('Copied!', 'Kopieret!')
+                  : t('Copy image prompt', 'Kopiér billedprompt')
+              }}
+            </button>
+          </div>
+        </details>
       } @else {
         <input #input hidden type="file" multiple (change)="pick(input.files); input.value = ''" />
         @if (step() === 'file') {

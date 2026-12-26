@@ -44,7 +44,7 @@ Use **Present** before the event to check missing answers, files and internet de
 
 ## Bring your own questions
 
-Use **Import** on My boards to try the [JSON example](docs/api/examples/import.json) or [CSV example](docs/api/examples/import.csv). Preview a file or pasted JSON and choose a new private board or append to an existing one. **Generate with AI** builds a prompt to copy to your chosen AI. Include exact media filenames to match your local files on import.
+Use **Import** on My boards to try the [JSON example](docs/api/examples/import.json) or [CSV example](docs/api/examples/import.csv). Preview a file or pasted JSON and choose a new private board or append to an existing one. **Generate with AI** builds a prompt to copy to your chosen AI. The prompt requests local names with originals in parentheses when different. Include exact media filenames to match local files or use the optional follow-up prompt to find direct HTTPS images for answers.
 
 Use **Duplicate** for an independent private copy or **Export** for JSON, CSV or ZIP. Only ZIP includes referenced uploads. **Trending templates** shows shared boards whose creators allow copies, ordered by recent positive ratings. See the [walkthrough](docs/click-paths/transfer.md) and [format and limits](docs/api/import-export.md).
 

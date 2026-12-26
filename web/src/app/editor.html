@@ -268,6 +268,14 @@
             }
             @if (face().kind && !face().asset) {
               <input [formField]="s.url" aria-label="URL" placeholder="https://…" />
+              @if (face().kind === 'image') {
+                <small>{{
+                  t(
+                    'Use the direct HTTPS image address from the source site. Google Images search links won’t work. Choose Preview to check the image.',
+                    'Brug billedets direkte HTTPS-adresse fra kildesiden. Links til søgeresultater i Google Billeder virker ikke. Vælg Vis for at tjekke billedet.'
+                  )
+                }}</small>
+              }
             }
             @if (face().kind && face().kind !== 'image') {
               <div class="grid grid-cols-2 gap-3">

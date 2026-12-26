@@ -5,8 +5,9 @@
 ## Generate a prompt
 
 1. Select **Generate with AI / Generér med AI**. Fill **Topic / Emne**, **Language / Sprog**, **Difficulty / Sværhedsgrad**, **Categories / Kategorier** and **Questions per category / Spørgsmål pr. kategori**. Add extra instructions or exact filenames as needed.
-2. Review **Prompt** and choose **Copy prompt / Kopiér prompt**. If clipboard access fails, copy the selected text manually. The app makes no AI calls. Use the user's chosen AI only with permission to send that text.
-3. Choose **Paste result / Indsæt resultat**, paste the returned JSON and use the review steps below. Check factual answers before hosting.
+2. Check that **Prompt** asks for names from the selected language’s release or dub and the original in parentheses when different. Choose **Copy prompt / Kopiér prompt**. If clipboard access fails, copy the selected text manually. The app makes no AI calls. Use the user's chosen AI only with permission to send that text.
+3. For optional answer images, open **Optional · Find answer images / Valgfrit · Find billeder til svar** and choose **Copy image prompt / Kopiér billedprompt**. Send this follow-up in the same AI chat after the quiz JSON. It asks for verified direct image URLs in `answerMedia` and preserves existing media. If the AI cannot verify a match, keep the original answer or [attach an image manually](editor.md#attach-media-on-the-selected-side).
+4. Choose **Paste result / Indsæt resultat**, paste the returned JSON and use the review steps below. Check factual answers before hosting.
 
 ## Import a file or paste JSON
 

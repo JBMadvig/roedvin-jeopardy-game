@@ -72,6 +72,15 @@ try {
   await expect(inline).toHaveCount(0);
   const picker = page.locator('input[type=file]');
   const png = await page.locator('.brand img').screenshot();
+  const portrait = 'https://images.example.org/portrait.png';
+  await page.route(portrait, (route) => route.fulfill({ contentType: 'image/png', body: png }));
+  await page.getByLabel('Media source').selectOption('image');
+  await page.getByLabel('URL', { exact: true }).fill(portrait);
+  await page.getByLabel('Text', { exact: true }).fill('Sample name');
+  await click(page, 'Preview');
+  await page.waitForFunction(() => document.querySelector('app-face img')?.naturalWidth > 0);
+  await expect(page.locator('app-face')).toContainText('Sample name');
+  await click(page, 'Edit');
   await picker.setInputFiles({ name: 'bolt.png', mimeType: 'image/png', buffer: png });
   await page.waitForFunction(() => document.querySelector('.media-preview img')?.naturalWidth > 0);
   await shot(page, 'inline-image');
