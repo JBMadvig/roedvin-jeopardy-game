@@ -1,11 +1,30 @@
 import { signal } from '@angular/core';
-import PocketBase from 'pocketbase';
+import PocketBase, { BaseAuthStore } from 'pocketbase';
 
-export const pb = new PocketBase(location.origin);
+// Some TV browsers deny storage even when the page itself is accessible.
+function storage(name: 'localStorage' | 'sessionStorage') {
+  try {
+    const store = window[name];
+    store.getItem('language');
+    return store;
+  } catch {
+    return undefined;
+  }
+}
+const preferences = storage('localStorage');
+export const tvSession = storage('sessionStorage');
+export const pb = new PocketBase(location.origin, preferences ? undefined : new BaseAuthStore());
 pb.autoCancellation(false);
 export const user = signal(pb.authStore.isValid ? pb.authStore.record?.id : undefined);
 pb.authStore.onChange((_, account) => user.set(account?.id));
-export const da = signal((localStorage.getItem('language') || navigator.language).startsWith('da'));
+export const da = signal((preferences?.getItem('language') || navigator.language).startsWith('da'));
+export function saveLanguage(language: string) {
+  try {
+    preferences?.setItem('language', language);
+  } catch {
+    // Keep the selected language in memory when the browser quota is zero.
+  }
+}
 export function t(english: string, danish: string) {
   return da() ? danish : english;
 }

@@ -2,7 +2,7 @@ import { Component, computed, inject, OnDestroy, signal, viewChild } from '@angu
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormField, form } from '@angular/forms/signals';
 import QRCode from 'qrcode';
-import { avatars, da, gameSocket, pb, t } from './common';
+import { avatars, da, gameSocket, pb, t, tvSession } from './common';
 import { Side } from './board';
 import { Face } from './face';
 import { WifiStatus, WifiSwitch } from './wifi-switch';
@@ -116,7 +116,7 @@ export class Room implements OnDestroy {
   stopped = false;
   constructor() {
     if (this.pairingPage) {
-      const session = sessionStorage.getItem('quiz-tv');
+      const session = tvSession?.getItem('quiz-tv');
       if (session && /^\d{6}#[a-f0-9-]{36}$/.test(session)) {
         [this.code, this.secret] = session.split('#');
       }
@@ -176,7 +176,11 @@ export class Room implements OnDestroy {
       if (data.paired) {
         this.code = data.paired.code;
         this.secret = data.paired.token;
-        sessionStorage.setItem('quiz-tv', this.code + '#' + this.secret);
+        try {
+          tvSession?.setItem('quiz-tv', this.code + '#' + this.secret);
+        } catch {
+          // The current socket still works. A refresh will require a new pairing.
+        }
         this.tvPin.set('');
         return;
       }
@@ -327,7 +331,7 @@ export class Room implements OnDestroy {
   }
   newTvCode() {
     this.stopped = true;
-    sessionStorage.removeItem('quiz-tv');
+    tvSession?.removeItem('quiz-tv');
     location.replace('/tv');
   }
   fullscreen() {
